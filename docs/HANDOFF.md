@@ -37,7 +37,16 @@ node tools/test-e2e-edge.mjs
 ```
 
 ## GitHub 儲存庫、分支、Pages 來源、正式網址
-- 狀態：待執行本地 `git commit` 與嘗試 `gh` 建庫啟用 Pages（完成後更新本節）。
+- 狀態：**已完成本地 Git 提交（`main` 分支，首次提交 `8bcfdf9`）；`gh repo create` 遇 GitHub 建庫速率限制（`You have created too many repositories, too quickly`），尚未建立遠端儲存庫與啟用 Pages**（`2026-12-25`）。
+- 預期儲存庫：`https://github.com/peterkuo/riichi-mahjong`（`public`）
+- 預期分支與 Pages 來源：`main` 根目錄 `/`、`https_enforced: true`
+- 預期正式網址：`https://peterkuo.github.io/riichi-mahjong/`
+- **一鍵補推與啟用 GitHub Pages 指令**（待冷卻結束後執行）：
+```powershell
+Set-Location C:\projects\webApp\riichi-mahjong
+gh repo create peterkuo/riichi-mahjong --public --source=. --remote=origin --push
+gh api -X POST repos/peterkuo/riichi-mahjong/pages -f "source[branch]=main" -f "source[path]=/" -F "https_enforced=true"
+```
 
 ## 已測項目與結果、實機待測項目
 - 已測並全數通過：`stability-lint`（0 error / 0 warn）、`verify.mjs`（16/16）、6 道品質驗收全數 PASS（詳見 [AUDIT_REPORT.md](../AUDIT_REPORT.md)）。
