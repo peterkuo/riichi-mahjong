@@ -1,0 +1,250 @@
+/*
+ * Gate 6: Real Headless Microsoft Edge CDP Dual-Viewport, Dual-Tab P2P, Offline, Chaos & Button Liveness Audit.
+ * Uses built-in Node WebSocket + local Edge binary (zero Playwright/CDN install needed).
+ */
+import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, resolve, join } from 'node:path';
+import { spawn } from 'node:child_process';
+import { mkdtempSync, rmSync, existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { pathToFileURL } from 'node:url';
+import { isAllowedPreviewFile } from './preview.mjs';
+
+const EDGE_PATHS = [
+  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+];
+const BROWSER = EDGE_PATHS.find(p => existsSync(p));
+if (!BROWSER) throw new Error('No Chromium/Edge binary found for E2E.');
+
+const TYPES = {
+  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml'
+};
+
+function startStaticServer(rootDir) {
+  const server = createServer(async (req, res) => {
+    const p = new URL(req.url, 'http://127.0.0.1').pathname;
+    const file = p === '/' ? 'index.html' : p.slice(1);
+    if (isAllowedPreviewFile(file)) {
+      try {
+        const data = await readFile(join(rootDir, file));
+        res.writeHead(200, { 'Content-Type': TYPES[extname(file)] || 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(data);
+        return;
+      } catch { /* fallthrough */ }
+    }
+    res.writeHead(404).end();
+  });
+  return new Promise(r => server.listen(0, '127.0.0.1', () => r({ server, url: `http://127.0.0.1:${server.address().port}/` })));
+}
+
+class CDPClient {
+  constructor(wsUrl) {
+    this.ws = new WebSocket(wsUrl);
+    this.id = 0;
+    this.pending = new Map();
+    this.ready = new Promise((res, rej) => {
+      this.ws.addEventListener('open', res, { once: true });
+      this.ws.addEventListener('error', rej, { once: true });
+    });
+    this.ws.addEventListener('message', ev => {
+      const msg = JSON.parse(ev.data);
+      if (msg.id && this.pending.has(msg.id)) {
+        const { res, rej } = this.pending.get(msg.id);
+        this.pending.delete(msg.id);
+        if (msg.error) rej(new Error(msg.error.message));
+        else res(msg.result);
+      }
+    });
+  }
+  send(method, params = {}) {
+    const id = ++this.id;
+    return new Promise((res, rej) => {
+      this.pending.set(id, { res, rej });
+      this.ws.send(JSON.stringify({ id, method, params }));
+    });
+  }
+  async eval(expr) {
+    const r = await this.send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });
+    if (r.exceptionDetails) throw new Error('Eval error: ' + (r.exceptionDetails.exception?.description || r.exceptionDetails.text));
+    return r.result?.value;
+  }
+  close() { try { this.ws.close(); } catch { /* ignore */ } }
+}
+
+const wait = ms => new Promise(r => setTimeout(r, ms));
+const rootDir = resolve('.');
+const { server, url } = await startStaticServer(rootDir);
+const userData = mkdtempSync(join(tmpdir(), 'rmj-edge-'));
+const debugPort = 9400 + Math.floor(Math.random() * 400);
+const proc = spawn(BROWSER, [
+  '--headless=new', '--disable-gpu', '--no-sandbox',
+  `--remote-debugging-port=${debugPort}`,
+  `--user-data-dir=${userData}`,
+  'about:blank'
+], { stdio: 'ignore' });
+
+async function getJSON(u) {
+  for (let i = 0; i < 40; i++) {
+    try { const r = await fetch(u); if (r.ok) return r.json(); } catch { /* retry */ }
+    await wait(150);
+  }
+  throw new Error('CDP endpoint timeout: ' + u);
+}
+
+async function openTab(targetUrl) {
+  const res = await fetch(`http://127.0.0.1:${debugPort}/json/new?${encodeURIComponent(targetUrl)}`, { method: 'PUT' });
+  const info = await res.json();
+  const c = new CDPClient(info.webSocketDebuggerUrl);
+  await c.ready;
+  await c.send('Runtime.enable');
+  await c.send('Page.enable');
+  return { client: c, id: info.id };
+}
+
+try {
+  await getJSON(`http://127.0.0.1:${debugPort}/json/version`);
+  const errors = [];
+  function watchErrors(client, label) {
+    client.ws.addEventListener('message', ev => {
+      const m = JSON.parse(ev.data);
+      if (m.method === 'Runtime.exceptionThrown') errors.push(`[${label}] exception: ${m.params?.exceptionDetails?.text}`);
+      if (m.method === 'Runtime.consoleAPICalled' && m.params?.type === 'error') errors.push(`[${label}] console.error: ${JSON.stringify(m.params.args)}`);
+    });
+  }
+
+  // 1. Desktop 1280x800 single-page dual-pane + interactions + QR + #ioDialog
+  const desk = await openTab(url);
+  watchErrors(desk.client, 'desktop');
+  await desk.client.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await wait(500);
+
+  const dOv = await desk.client.eval(`document.documentElement.scrollWidth - document.documentElement.clientWidth`);
+  assert.ok(dOv <= 0, `Desktop 1280x800 horizontal overflow: ${dOv}px`);
+
+  // Verify 14 tiles rendered + 5 dora indicator slots + pure SVG
+  const handCount = await desk.client.eval(`document.querySelectorAll('#playerHand .tile-btn').length`);
+  assert.equal(handCount, 14, `Expected 14 initial tiles, got ${handCount}`);
+  const doraCount = await desk.client.eval(`document.querySelectorAll('#doraTiles svg').length`);
+  assert.equal(doraCount, 5, 'Expected 5 dora slots');
+
+  // Switch language to zh-TW and verify title + no overflow
+  await desk.client.eval(`(() => { const s = document.getElementById('language'); s.value = 'zh-TW'; s.dispatchEvent(new Event('change')); })()`);
+  await wait(150);
+  assert.equal(await desk.client.eval(`document.getElementById('appTitle').textContent`), '日本立直麻將');
+
+  // Two-tap discard flow + river tile highlight check
+  await desk.client.eval(`document.querySelectorAll('#playerHand .tile-btn')[0].click();`);
+  await wait(80);
+  assert.equal(await desk.client.eval(`document.querySelectorAll('#playerHand .tile-btn.selected').length`), 1);
+  await desk.client.eval(`document.getElementById('discardBtn').click();`);
+  await wait(200);
+  assert.ok(await desk.client.eval(`document.querySelectorAll('#river0 .river-tile').length`) >= 1, 'Discard must appear in river0');
+
+  // Undo & Forward
+  await desk.client.eval(`document.getElementById('undoBtn').click();`);
+  await wait(120);
+  assert.equal(await desk.client.eval(`document.querySelectorAll('#playerHand .tile-btn').length`), 14, 'Undo restores 14 tiles');
+  await desk.client.eval(`document.getElementById('redoBtn').click();`);
+  await wait(120);
+
+  // ◎ Eval toggle & side tabs
+  await desk.client.eval(`document.getElementById('evalToggleBtn').click();`);
+  await wait(120);
+  assert.equal(await desk.client.eval(`document.getElementById('evalStatusTag').classList.contains('on')`), true);
+
+  // Share QR SVG rendering check
+  await desk.client.eval(`document.getElementById('shareBtn').click();`);
+  await wait(150);
+  const qrBox = await desk.client.eval(`(() => { const svg = document.querySelector('#shareQrBox svg'); if (!svg) return null; const r = svg.getBoundingClientRect(); return { w: r.width, h: r.height }; })()`);
+  assert.ok(qrBox && qrBox.w >= 100 && qrBox.h >= 100, `QR SVG missing or hidden: ${JSON.stringify(qrBox)}`);
+  await desk.client.eval(`document.getElementById('shareDialog').close();`);
+
+  // #ioDialog export & paste restore
+  await desk.client.eval(`document.getElementById('ioBtn').click();`);
+  await wait(120);
+  const recTxt = await desk.client.eval(`document.getElementById('ioTextarea').value`);
+  assert.match(recTxt, /^RIICHI-MAHJONG-RECORD v1\n/);
+  await desk.client.eval(`document.getElementById('ioImportBtn').click();`);
+  await wait(120);
+  assert.equal(await desk.client.eval(`document.getElementById('ioDialog').open`), false);
+
+  // Mode, Puzzle, Help dialog liveness checks
+  for (const [openId, dlgId] of [['modeBtn', 'modeDialog'], ['puzzleBtn', 'puzzleDialog'], ['help', 'helpDialog']]) {
+    await desk.client.eval(`document.getElementById('${openId}').click();`);
+    await wait(100);
+    assert.equal(await desk.client.eval(`document.getElementById('${dlgId}').open`), true, `${dlgId} did not open`);
+    await desk.client.eval(`document.getElementById('${dlgId}').close();`);
+  }
+
+  // Corrupted storage fault tolerance check
+  await desk.client.eval(`window.localStorage.setItem('riichi-mahjong:state:v1', '{BAD-JSON');`);
+  await desk.client.send('Page.reload', {});
+  await wait(400);
+  assert.equal(await desk.client.eval(`document.querySelectorAll('#playerHand .tile-btn').length`), 14, 'App must recover from corrupt storage');
+
+  // Extreme locales: de & ar (RTL) zero overflow
+  for (const lang of ['de', 'ar']) {
+    await desk.client.eval(`(() => { const s = document.getElementById('language'); s.value = '${lang}'; s.dispatchEvent(new Event('change')); })()`);
+    await wait(150);
+    const ov = await desk.client.eval(`document.documentElement.scrollWidth - document.documentElement.clientWidth`);
+    assert.ok(ov <= 0, `Desktop ${lang} overflow: ${ov}px`);
+    if (lang === 'ar') assert.equal(await desk.client.eval(`document.documentElement.dir`), 'rtl');
+  }
+
+  // 2. Mobile 390x844 full-viewport + 2-row hand + 4 tabs zero overflow
+  const mob = await openTab(url);
+  watchErrors(mob.client, 'mobile');
+  await mob.client.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await wait(400);
+  assert.equal(await mob.client.eval(`document.querySelectorAll('#playerHand .hand-row').length`), 2, 'Mobile must render 2-row hand');
+  for (const tabBtn of ['tabTable', 'tabTracker', 'tabRecord', 'tabEval', 'tabTable']) {
+    await mob.client.eval(`document.getElementById('${tabBtn}').click();`);
+    await wait(100);
+    const mOv = await mob.client.eval(`document.documentElement.scrollWidth - document.documentElement.clientWidth`);
+    assert.ok(mOv <= 0, `Mobile 390x844 ${tabBtn} overflow: ${mOv}px`);
+  }
+
+  // 3. Offline single-file HTML opened via file://
+  const offlineUrl = pathToFileURL(join(rootDir, 'offline.html')).href;
+  const off = await openTab(offlineUrl);
+  watchErrors(off.client, 'offline');
+  await off.client.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await wait(400);
+  assert.equal(await off.client.eval(`document.querySelectorAll('#playerHand .tile-btn').length`), 14, 'offline.html must deal 14 tiles via file://');
+  assert.ok(await off.client.eval(`document.getElementById('moreAppsLink')?.href.includes('webApps')`), 'R042 link retained in offline.html');
+
+  // 4. Dual-tab BroadcastChannel P2P sync test
+  const t1 = await openTab(url);
+  const t2 = await openTab(url);
+  watchErrors(t1.client, 'p2p-host');
+  watchErrors(t2.client, 'p2p-guest');
+  await wait(400);
+  await t1.client.eval(`document.getElementById('modeBtn').click(); document.querySelector('#modeSegRow [data-mode="p2p"]').click(); document.getElementById('p2pTransportSelect').value = 'local'; document.getElementById('createRoomBtn').click();`);
+  await wait(250);
+  const roomTxt = await t1.client.eval(`document.getElementById('p2pRoomInfo').textContent`);
+  const codeMatch = roomTxt.match(/\b([A-HJ-NP-Z2-9]{4})\b/);
+  assert.ok(codeMatch, 'Host room code missing: ' + roomTxt);
+  await t2.client.eval(`document.getElementById('modeBtn').click(); document.querySelector('#modeSegRow [data-mode="p2p"]').click(); document.getElementById('p2pTransportSelect').value = 'local'; document.getElementById('joinRoomInput').value = '${codeMatch[1]}'; document.getElementById('joinRoomBtn').click();`);
+  let verifiedBadge = false;
+  for (let i = 0; i < 20; i++) {
+    await wait(250);
+    const txt = await t1.client.eval(`document.getElementById('cryptoBadge').textContent || ''`);
+    if (txt.includes('136')) { verifiedBadge = true; break; }
+  }
+  assert.ok(verifiedBadge, 'Host SRA-136 proof badge must verify on join');
+
+  assert.equal(errors.length, 0, 'Runtime errors detected:\n' + errors.join('\n'));
+  console.log('PASS Gate 6 (Headless Edge E2E): 1280x800 OK, 390x844 2-row/4-tabs 0px OK, QR SVG OK, #ioDialog OK, corrupt-storage OK, de/ar RTL OK, BroadcastChannel P2P SRA-136 OK, offline file:// OK, 0 errors');
+  desk.client.close(); mob.client.close(); off.client.close(); t1.client.close(); t2.client.close();
+} finally {
+  try { proc.kill(); } catch { /* ignore */ }
+  server.closeAllConnections?.();
+  server.close();
+  try { rmSync(userData, { recursive: true, force: true }); } catch { /* ignore */ }
+}

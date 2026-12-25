@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://peterkuo.github.io/riichi-mahjong/sitemap.xml
