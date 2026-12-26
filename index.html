@@ -72,7 +72,7 @@
           <div id="seat2" class="seat seat-top" data-seat="2">
             <div class="seat-chip">
               <span class="seat-wind" id="seat2Wind">W</span>
-              <span class="seat-name" id="seat2Name">North</span>
+              <span class="seat-name" id="seat2Name">West</span>
               <span class="seat-role" id="seat2Role">AI</span>
               <span class="seat-dealer" id="seat2Dealer" hidden></span>
               <span class="seat-riichi" id="seat2Riichi" hidden></span>
@@ -89,7 +89,7 @@
             <div id="seat1" class="seat seat-side seat-left" data-seat="1">
               <div class="seat-chip">
                 <span class="seat-wind" id="seat1Wind">S</span>
-                <span class="seat-name" id="seat1Name">West</span>
+                <span class="seat-name" id="seat1Name">South</span>
                 <span class="seat-role" id="seat1Role">AI</span>
                 <span class="seat-dealer" id="seat1Dealer" hidden></span>
                 <span class="seat-riichi" id="seat1Riichi" hidden></span>
@@ -118,7 +118,7 @@
             <div id="seat3" class="seat seat-side seat-right" data-seat="3">
               <div class="seat-chip">
                 <span class="seat-wind" id="seat3Wind">N</span>
-                <span class="seat-name" id="seat3Name">East</span>
+                <span class="seat-name" id="seat3Name">North</span>
                 <span class="seat-role" id="seat3Role">AI</span>
                 <span class="seat-dealer" id="seat3Dealer" hidden></span>
                 <span class="seat-riichi" id="seat3Riichi" hidden></span>
@@ -152,7 +152,7 @@
             <div id="seat0" class="self-meta">
               <div class="seat-chip self-chip">
                 <span class="seat-wind" id="seat0Wind">E</span>
-                <span class="seat-name" id="seat0Name">You</span>
+                <span class="seat-name" id="seat0Name">East (You)</span>
                 <span class="seat-role" id="seat0Role">Human</span>
                 <span class="seat-dealer" id="seat0Dealer" hidden></span>
                 <span class="seat-riichi" id="seat0Riichi" hidden></span>
@@ -179,6 +179,7 @@
           <!-- End-of-Round Showdown Overlay -->
           <div id="roundResult" class="round-result" hidden>
             <div class="result-card">
+              <button id="resultCloseBtn" type="button" class="icon-btn result-close-btn" aria-label="Close">×</button>
               <h2 id="resultHeadline" class="result-title">Round Complete</h2>
               <p id="resultSub" class="result-sub"></p>
               <div id="resultDoraRow" class="result-dora-row" hidden></div>
@@ -256,7 +257,7 @@
         <section class="side-card panel-eval" aria-label="Evaluation">
           <div class="card-head">
             <h2 data-text="evalTitle">◎ Evaluation</h2>
-            <span id="evalStatusTag" class="status-pill">Off</span>
+            <button id="evalStatusTag" type="button" class="status-pill" aria-pressed="false">Off</button>
           </div>
           <div id="evalBody" class="eval-body">
             <p class="eval-empty" data-text="evalPrompt">Enable “◎ Eval” to inspect shanten, effective draws (ukeire), deal-in risk, riichi suggestion, and betaori advice.</p>

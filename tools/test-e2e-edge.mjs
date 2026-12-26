@@ -127,16 +127,47 @@ try {
   const dOv = await desk.client.eval(`document.documentElement.scrollWidth - document.documentElement.clientWidth`);
   assert.ok(dOv <= 0, `Desktop 1280x800 horizontal overflow: ${dOv}px`);
 
+  // Verify desktop >=960px full-height left table with topbar tucked inside right sidebar
+  const deskLayout = await desk.client.eval(`(() => {
+    const t = document.querySelector('.pane-table').getBoundingClientRect();
+    const h = document.querySelector('.topbar').getBoundingClientRect();
+    const s = document.querySelector('.pane-side').getBoundingClientRect();
+    return { tTop: t.top, tLeft: t.left, tRight: t.right, tBottom: t.bottom, tH: t.height, tW: t.width, hTop: h.top, hLeft: h.left, hW: h.width, hH: h.height, sTop: s.top, sBottom: s.bottom, sH: s.height, vw: window.innerWidth, vh: window.innerHeight };
+  })()`);
+  assert.ok(Math.abs(deskLayout.tTop - deskLayout.hTop) <= 2, `Left table top (${deskLayout.tTop}) must align with right topbar top (${deskLayout.hTop})`);
+  assert.ok(deskLayout.hLeft >= deskLayout.tRight - 1, `Topbar (${deskLayout.hLeft}) must sit in right column beside table (${deskLayout.tRight})`);
+  assert.ok(deskLayout.hW >= 304 && deskLayout.hW <= 348, `Right sidebar width unexpected: ${deskLayout.hW}`);
+  assert.ok(deskLayout.tBottom >= deskLayout.sBottom - 2, `Left table bottom (${deskLayout.tBottom}) must match sidebar bottom (${deskLayout.sBottom})`);
+  assert.ok(deskLayout.tH >= deskLayout.vh - 30, `Left table must fill full viewport height: ${deskLayout.tH} vs ${deskLayout.vh}`);
+
+  // Verify compass seat label includes player's wind in English
+  await desk.client.eval(`(() => { const s = document.getElementById('language'); s.value = 'en'; s.dispatchEvent(new Event('change')); })()`);
+  await wait(120);
+  assert.equal(await desk.client.eval(`document.getElementById('seat0Name').textContent`), 'East (You)');
+  assert.equal(await desk.client.eval(`document.querySelector('#scoreboardGrid .sb-name').textContent`), 'East (You)');
+
+  // Hit-test check on visible tile button
+  const deskHit = await desk.client.eval(`(() => {
+    const btn = document.querySelector('#playerHand .tile-btn');
+    const r = btn.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height * 0.75;
+    const hit = document.elementFromPoint(x, y);
+    return { ok: hit === btn || btn.contains(hit), x, y, r: { l: r.left, t: r.top, w: r.width, h: r.height, b: r.bottom }, vh: window.innerHeight, vw: window.innerWidth, hitTag: hit?.tagName, hitCls: hit?.className, feltB: document.querySelector('.table-felt').getBoundingClientRect().bottom };
+  })()`);
+  assert.ok(deskHit.ok, `Desktop tile hit-test blocked: ${JSON.stringify(deskHit)}`);
+
   // Verify 14 tiles rendered + 5 dora indicator slots + pure SVG
   const handCount = await desk.client.eval(`document.querySelectorAll('#playerHand .tile-btn').length`);
   assert.equal(handCount, 14, `Expected 14 initial tiles, got ${handCount}`);
   const doraCount = await desk.client.eval(`document.querySelectorAll('#doraTiles svg').length`);
   assert.equal(doraCount, 5, 'Expected 5 dora slots');
 
-  // Switch language to zh-TW and verify title + no overflow
+  // Switch language to zh-TW and verify title + compass seat label + no overflow
   await desk.client.eval(`(() => { const s = document.getElementById('language'); s.value = 'zh-TW'; s.dispatchEvent(new Event('change')); })()`);
   await wait(150);
   assert.equal(await desk.client.eval(`document.getElementById('appTitle').textContent`), '日本立直麻將');
+  assert.equal(await desk.client.eval(`document.getElementById('seat0Name').textContent`), '東家（你）');
+  assert.equal(await desk.client.eval(`document.querySelector('#scoreboardGrid .sb-name').textContent`), '東家（你）');
 
   // Two-tap discard flow + river tile highlight check
   await desk.client.eval(`document.querySelectorAll('#playerHand .tile-btn')[0].click();`);
@@ -153,10 +184,19 @@ try {
   await desk.client.eval(`document.getElementById('redoBtn').click();`);
   await wait(120);
 
-  // ◎ Eval toggle & side tabs
+  // ◎ Eval toggle & clickable status pill button (no false affordance)
+  assert.equal(await desk.client.eval(`document.getElementById('evalStatusTag').tagName`), 'BUTTON', '#evalStatusTag must be a <button>');
   await desk.client.eval(`document.getElementById('evalToggleBtn').click();`);
   await wait(120);
   assert.equal(await desk.client.eval(`document.getElementById('evalStatusTag').classList.contains('on')`), true);
+  assert.equal(await desk.client.eval(`document.getElementById('evalStatusTag').getAttribute('aria-pressed')`), 'true');
+  await desk.client.eval(`document.getElementById('evalStatusTag').click();`);
+  await wait(120);
+  assert.equal(await desk.client.eval(`document.getElementById('evalStatusTag').classList.contains('on')`), false, 'Clicking #evalStatusTag must turn Eval OFF');
+  assert.equal(await desk.client.eval(`document.getElementById('evalStatusTag').getAttribute('aria-pressed')`), 'false');
+  await desk.client.eval(`document.getElementById('evalStatusTag').click();`);
+  await wait(120);
+  assert.equal(await desk.client.eval(`document.getElementById('evalStatusTag').classList.contains('on')`), true, 'Clicking #evalStatusTag must turn Eval ON');
 
   // Share QR SVG rendering check
   await desk.client.eval(`document.getElementById('shareBtn').click();`);
@@ -173,6 +213,28 @@ try {
   await desk.client.eval(`document.getElementById('ioImportBtn').click();`);
   await wait(120);
   assert.equal(await desk.client.eval(`document.getElementById('ioDialog').open`), false);
+
+  // Result modal × close button check (using real #ioDialog import of ended draw record)
+  const endedRec = (() => {
+    const [hdr, body] = recTxt.split('\n');
+    const obj = JSON.parse(body);
+    obj.phase = 'ended';
+    obj.result = { type: 'draw', reason: 'exhaustive', tenpaiSeats: [0], deltas: [3000, -1000, -1000, -1000] };
+    return hdr + '\n' + JSON.stringify(obj);
+  })();
+  await desk.client.eval(`document.getElementById('ioBtn').click();`);
+  await wait(80);
+  await desk.client.eval(`document.getElementById('ioTextarea').value = ${JSON.stringify(endedRec)}; document.getElementById('ioImportBtn').click();`);
+  await wait(150);
+  assert.equal(await desk.client.eval(`document.getElementById('roundResult').hidden`), false, '#roundResult must show on ended hand');
+  assert.ok(await desk.client.eval(`document.getElementById('resultScores').textContent.includes('東家（你）')`), 'Result scores must show East wind + You');
+  await desk.client.eval(`document.getElementById('resultCloseBtn').click();`);
+  await wait(100);
+  assert.equal(await desk.client.eval(`document.getElementById('roundResult').hidden`), true, '#resultCloseBtn must close #roundResult');
+  // Trigger a re-render via #evalStatusTag and ensure dismissed modal stays closed
+  await desk.client.eval(`document.getElementById('evalStatusTag').click();`);
+  await wait(100);
+  assert.equal(await desk.client.eval(`document.getElementById('roundResult').hidden`), true, 'Dismissed #roundResult must stay hidden across re-render');
 
   // Mode, Puzzle, Help dialog liveness checks
   for (const [openId, dlgId] of [['modeBtn', 'modeDialog'], ['puzzleBtn', 'puzzleDialog'], ['help', 'helpDialog']]) {
@@ -203,6 +265,13 @@ try {
   await mob.client.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await wait(400);
   assert.equal(await mob.client.eval(`document.querySelectorAll('#playerHand .hand-row').length`), 2, 'Mobile must render 2-row hand');
+  const mobHit = await mob.client.eval(`(() => {
+    const btn = document.querySelector('#playerHand .tile-btn');
+    const r = btn.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height * 0.75);
+    return { ok: hit === btn || btn.contains(hit), hitTag: hit?.tagName, hitCls: hit?.className };
+  })()`);
+  assert.ok(mobHit.ok, `Mobile tile hit-test blocked: ${JSON.stringify(mobHit)}`);
   for (const tabBtn of ['tabTable', 'tabTracker', 'tabRecord', 'tabEval', 'tabTable']) {
     await mob.client.eval(`document.getElementById('${tabBtn}').click();`);
     await wait(100);

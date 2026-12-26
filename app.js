@@ -26,6 +26,7 @@
   const RTL_LANGS = new Set(['ar']);
   const WIND_CHARS = ['東', '南', '西', '北'];
   const WIND_EN = ['E', 'S', 'W', 'N'];
+  const WIND_KEYS = ['windEast', 'windSouth', 'windWest', 'windNorth'];
 
   function readStorageSafe() {
     try {
@@ -102,6 +103,7 @@
   const p2pPendingClaims = new Map(); // host-only: seat -> action
   const localPendingClaims = new Map(); // pass-and-play: seat -> action
   let currentRoundProof = null;
+  let resultDismissed = false;
   let newHandArmedUntil = 0;
   let resetScoreArmedUntil = 0;
   let shareSummaryText = '';
@@ -205,6 +207,9 @@
     const verEl = $('version');
     if (verEl && typeof RELEASE === 'string') verEl.textContent = RELEASE + ' by TaiOne';
 
+    const rClose = $('resultCloseBtn');
+    if (rClose) rClose.setAttribute('aria-label', t('close'));
+
     const fb = $('feedbackLink');
     if (fb && typeof RELEASE === 'string') {
       fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?app=riichi-mahjong&v=' +
@@ -257,12 +262,14 @@
   }
 
   function seatDisplayName(seat) {
+    const wind = state ? (seat - state.dealerSeat + 4) % 4 : seat;
+    const windName = t(WIND_KEYS[wind]);
     if (playMode === 'p2p') {
-      if (p2pRole === 'spectator') return t('seatLabel', { n: seat + 1 });
-      return seat === p2pSeat ? t('you') : t('seatLabel', { n: seat + 1 });
+      if (p2pRole === 'spectator') return t('seatWindNum', { wind: windName, n: seat + 1 });
+      return seat === p2pSeat ? t('seatSelf', { wind: windName }) : windName;
     }
-    if (playMode === 'local') return t('seatLabel', { n: seat + 1 });
-    return [t('you'), t('west'), t('north'), t('east')][seat];
+    if (playMode === 'local') return t('seatWindNum', { wind: windName, n: seat + 1 });
+    return seat === 0 ? t('seatSelf', { wind: windName }) : windName;
   }
 
   function isHumanSeat(seat) {
@@ -773,15 +780,18 @@
     const allowed = isEvalAllowedForSeat(viewingSeat);
     if (!allowed) {
       tag.textContent = t('evalLocked'); tag.className = 'status-pill';
+      tag.setAttribute('aria-pressed', 'false'); tag.disabled = true;
       body.innerHTML = '<p class="eval-empty">' + t('assistOff') + '</p>';
       return;
     }
     if (!evalEnabled) {
       tag.textContent = t('evalOff'); tag.className = 'status-pill';
+      tag.setAttribute('aria-pressed', 'false'); tag.disabled = false;
       body.innerHTML = '<p class="eval-empty">' + t('evalPrompt') + '</p>';
       return;
     }
     tag.textContent = t('evalOn'); tag.className = 'status-pill on';
+    tag.setAttribute('aria-pressed', 'true'); tag.disabled = false;
     const pub = AI.makePublicView(state, viewingSeat);
     if (pub.myHand.length % 3 !== 2) {
       const sh = AI.calculateShanten(C.countsFromUids(pub.myHand), pub.players[viewingSeat].melds.length);
@@ -822,7 +832,8 @@
   function renderRoundResult() {
     const ov = $('roundResult');
     if (!ov) return;
-    if (state.phase !== 'ended' || !state.result) { ov.hidden = true; return; }
+    if (state.phase !== 'ended' || !state.result) { resultDismissed = false; ov.hidden = true; return; }
+    if (resultDismissed) { ov.hidden = true; return; }
     ov.hidden = false;
     const res = state.result;
     const hl = $('resultHeadline');
@@ -1250,6 +1261,7 @@
       localPendingClaims.clear();
       p2pPendingClaims.clear();
       state = prev;
+      resultDismissed = false;
       selectedTileUid = null; hintedTileUid = null; riichiArmed = false;
       syncScoresSnapshot();
       renderAll();
@@ -1263,6 +1275,7 @@
     if (next) {
       cancelPendingTimers();
       state = next;
+      resultDismissed = false;
       selectedTileUid = null; hintedTileUid = null; riichiArmed = false;
       syncScoresSnapshot();
       renderAll();
@@ -1283,6 +1296,7 @@
     localPendingClaims.clear();
     p2pPendingClaims.clear();
     currentRoundProof = null;
+    resultDismissed = false;
     selectedTileUid = null; hintedTileUid = null; riichiArmed = false;
     const extra = Object.assign({ rules: prefs.rules }, opts || {});
     if (playMode === 'p2p' && activeTransport && activeTransport.isHost && !extra.wall) {
@@ -1306,6 +1320,7 @@
     cancelPendingTimers();
     localPendingClaims.clear();
     p2pPendingClaims.clear();
+    resultDismissed = false;
     selectedTileUid = null; hintedTileUid = null; riichiArmed = false;
     const extra = {};
     if (playMode === 'p2p' && activeTransport && activeTransport.isHost) {
@@ -1326,6 +1341,7 @@
   function loadPuzzle(pzId) {
     cancelPendingTimers();
     state = C.createPuzzleState(pzId, prefs.rules);
+    resultDismissed = false;
     viewingSeat = 0; selectedTileUid = null; hintedTileUid = null; riichiArmed = false;
     $('puzzleDialog')?.close();
     setMobileTab('table');
@@ -1676,7 +1692,8 @@
     $('newRoundBtn')?.addEventListener('click', handleNewRound);
     $('mNewBtn')?.addEventListener('click', handleNewRound);
     $('resultNextBtn')?.addEventListener('click', startNextHand);
-    $('resultReplayBtn')?.addEventListener('click', () => { $('roundResult').hidden = true; setSideTab('record'); if (window.innerWidth <= 959) setMobileTab('record'); });
+    $('resultCloseBtn')?.addEventListener('click', () => { resultDismissed = true; const ov = $('roundResult'); if (ov) ov.hidden = true; });
+    $('resultReplayBtn')?.addEventListener('click', () => { resultDismissed = true; $('roundResult').hidden = true; setSideTab('record'); if (window.innerWidth <= 959) setMobileTab('record'); });
 
     $('undoBtn')?.addEventListener('click', onUndo);
     $('mUndoBtn')?.addEventListener('click', onUndo);
@@ -1696,6 +1713,7 @@
     };
     $('evalToggleBtn')?.addEventListener('click', toggleEval);
     $('mEvalBtn')?.addEventListener('click', toggleEval);
+    $('evalStatusTag')?.addEventListener('click', toggleEval);
 
     $('discardBtn')?.addEventListener('click', () => {
       if (selectedTileUid == null) { showToast(t('selectFirst')); return; }
@@ -1783,7 +1801,7 @@
       const imp = C.importRecordText($('ioTextarea').value);
       if (!imp.ok) { $('ioStatus').textContent = t('ioError'); return; }
       cancelPendingTimers();
-      state = imp.state; viewingSeat = 0; selectedTileUid = null; hintedTileUid = null; riichiArmed = false;
+      state = imp.state; resultDismissed = false; viewingSeat = 0; selectedTileUid = null; hintedTileUid = null; riichiArmed = false;
       $('ioStatus').textContent = t('ioLoaded');
       $('ioDialog').close();
       renderAll();
@@ -1849,6 +1867,8 @@
       }
       if (e.key === 'Escape') {
         document.querySelectorAll('dialog[open]').forEach(d => d.close());
+        const ov = $('roundResult');
+        if (ov && !ov.hidden) { resultDismissed = true; ov.hidden = true; }
       }
     });
 

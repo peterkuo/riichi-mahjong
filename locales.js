@@ -81,6 +81,12 @@ const messages = {
     "tabRecord": "Record",
     "tabEval": "Eval",
     "you": "You",
+    "windEast": "East",
+    "windSouth": "South",
+    "windWest": "West",
+    "windNorth": "North",
+    "seatSelf": "{wind} (You)",
+    "seatWindNum": "{wind} (Seat {n})",
     "west": "South",
     "north": "West",
     "east": "North",
@@ -372,6 +378,12 @@ const messages = {
     "tabRecord": "紀錄",
     "tabEval": "評估",
     "you": "你",
+    "windEast": "東家",
+    "windSouth": "南家",
+    "windWest": "西家",
+    "windNorth": "北家",
+    "seatSelf": "{wind}（你）",
+    "seatWindNum": "{wind}（座位 {n}）",
     "west": "南家",
     "north": "西家",
     "east": "北家",
@@ -663,6 +675,12 @@ const messages = {
     "tabRecord": "牌譜",
     "tabEval": "評価",
     "you": "あなた",
+    "windEast": "東家",
+    "windSouth": "南家",
+    "windWest": "西家",
+    "windNorth": "北家",
+    "seatSelf": "{wind}（あなた）",
+    "seatWindNum": "{wind}（席 {n}）",
     "west": "南家",
     "north": "西家",
     "east": "北家",
@@ -914,7 +932,9 @@ const messages = {
       err_generic: "当前无法执行此操作。",
       confirmNewHand: "再按一次“新一局”以放弃本局并重开。",
       confirmResetScores: "再按一次“归零”以将四家点数重设为 25,000。",
-      pickKan: "选择杠牌", hostOnlyNext: "请等待房主开启下一局。"
+      pickKan: "选择杠牌", hostOnlyNext: "请等待房主开启下一局。",
+      windEast: "东家", windSouth: "南家", windWest: "西家", windNorth: "北家",
+      seatSelf: "{wind}（你）", seatWindNum: "{wind}（座位 {n}）"
     }),
     "ko": {
       name: "한국어", language: "언어", auto: "자동", help: "도움말", close: "닫기",
@@ -923,6 +943,8 @@ const messages = {
       undo: "↶ 무르기", forward: "↷ 앞으로", evalBtn: "◎ 평가", newRound: "↺ 새 국",
       modeMenu: "☰ 모드", scoreboard: "점수판", tabTable: "탁", tabTracker: "카운트",
       tabRecord: "기록", tabEval: "평가", furitenBadge: "후리텐", doraLabel: "도라",
+      you: "나", windEast: "동가", windSouth: "남가", windWest: "서가", windNorth: "북가",
+      seatSelf: "{wind} (나)", seatWindNum: "{wind} (좌석 {n})",
       feedbackLink: "문제/제안 보내기", moreApps: "TaiOne의 다른 앱 보기 ↗",
       checkUpdate: "업데이트 확인 및 설치", download: "오프라인 HTML 다운로드",
       fixedVersion: "이 HTML 파일은 온라인에서도 자동 업데이트되지 않습니다."
@@ -933,6 +955,8 @@ const messages = {
       hint: "Pista", undo: "↶ Deshacer", forward: "↷ Avanzar", evalBtn: "◎ Eval.",
       newRound: "↺ Nueva", modeMenu: "☰ Modo", scoreboard: "Marcador",
       tabTable: "Mesa", tabTracker: "Fichas", tabRecord: "Registro", tabEval: "Eval.",
+      you: "Tú", windEast: "Este", windSouth: "Sur", windWest: "Oeste", windNorth: "Norte",
+      seatSelf: "{wind} (Tú)", seatWindNum: "{wind} (Asiento {n})",
       feedbackLink: "Informar problema / sugerencia", moreApps: "Explorar otras apps de TaiOne ↗",
       checkUpdate: "Buscar e instalar actualizaciones", download: "Descargar HTML sin conexión",
       fixedVersion: "Este archivo HTML nunca se actualiza solo, ni siquiera en línea."
@@ -943,6 +967,8 @@ const messages = {
       hint: "Dica", undo: "↶ Desfazer", forward: "↷ Avançar", evalBtn: "◎ Aval.",
       newRound: "↺ Nova", modeMenu: "☰ Modo", scoreboard: "Placar",
       tabTable: "Mesa", tabTracker: "Peças", tabRecord: "Registro", tabEval: "Aval.",
+      you: "Você", windEast: "Leste", windSouth: "Sul", windWest: "Oeste", windNorth: "Norte",
+      seatSelf: "{wind} (Você)", seatWindNum: "{wind} (Assento {n})",
       feedbackLink: "Relatar problema / sugestão", moreApps: "Outros apps da TaiOne ↗",
       checkUpdate: "Verificar e instalar atualizações", download: "Baixar HTML offline",
       fixedVersion: "Este arquivo HTML nunca se atualiza sozinho, mesmo online."
@@ -953,6 +979,8 @@ const messages = {
       hint: "Indice", undo: "↶ Annuler", forward: "↷ Avancer", evalBtn: "◎ Éval.",
       newRound: "↺ Nouvelle", modeMenu: "☰ Mode", scoreboard: "Scores",
       tabTable: "Table", tabTracker: "Tuiles", tabRecord: "Journal", tabEval: "Éval.",
+      you: "Vous", windEast: "Est", windSouth: "Sud", windWest: "Ouest", windNorth: "Nord",
+      seatSelf: "{wind} (Vous)", seatWindNum: "{wind} (Siège {n})",
       feedbackLink: "Signaler un problème / suggestion", moreApps: "Autres applis TaiOne ↗",
       checkUpdate: "Rechercher et installer les mises à jour", download: "Télécharger HTML hors ligne",
       fixedVersion: "Ce fichier HTML ne se met jamais à jour automatiquement, même en ligne."
@@ -963,6 +991,8 @@ const messages = {
       hint: "Hinweis", undo: "↶ Zurück", forward: "↷ Vorwärts", evalBtn: "◎ Bew.",
       newRound: "↺ Neu", modeMenu: "☰ Modus", scoreboard: "Punkte",
       tabTable: "Tisch", tabTracker: "Steine", tabRecord: "Protokoll", tabEval: "Bew.",
+      you: "Du", windEast: "Ost", windSouth: "Süd", windWest: "West", windNorth: "Nord",
+      seatSelf: "{wind} (Du)", seatWindNum: "{wind} (Platz {n})",
       feedbackLink: "Problem oder Vorschlag melden", moreApps: "Weitere Apps von TaiOne ↗",
       checkUpdate: "Nach Updates suchen & installieren", download: "Offline-HTML laden",
       fixedVersion: "Diese HTML-Datei aktualisiert sich auch online niemals automatisch."
@@ -973,6 +1003,8 @@ const messages = {
       hint: "Suggerimento", undo: "↶ Annulla", forward: "↷ Avanti", evalBtn: "◎ Valuta",
       newRound: "↺ Nuova", modeMenu: "☰ Modo", scoreboard: "Punteggi",
       tabTable: "Tavolo", tabTracker: "Tessere", tabRecord: "Registro", tabEval: "Valuta",
+      you: "Tu", windEast: "Est", windSouth: "Sud", windWest: "Ovest", windNorth: "Nord",
+      seatSelf: "{wind} (Tu)", seatWindNum: "{wind} (Posto {n})",
       feedbackLink: "Segnala problema / suggerimento", moreApps: "Altre app di TaiOne ↗",
       checkUpdate: "Controlla e installa aggiornamenti", download: "Scarica HTML offline",
       fixedVersion: "Questo file HTML non si aggiorna mai automaticamente, nemmeno online."
@@ -983,6 +1015,8 @@ const messages = {
       hint: "Подсказка", undo: "↶ Назад", forward: "↷ Вперёд", evalBtn: "◎ Оценка",
       newRound: "↺ Новая", modeMenu: "☰ Режим", scoreboard: "Счёт",
       tabTable: "Стол", tabTracker: "Тайлы", tabRecord: "Запись", tabEval: "Оценка",
+      you: "Вы", windEast: "Восток", windSouth: "Юг", windWest: "Запад", windNorth: "Север",
+      seatSelf: "{wind} (Вы)", seatWindNum: "{wind} (Место {n})",
       feedbackLink: "Сообщить о проблеме / идее", moreApps: "Другие приложения TaiOne ↗",
       checkUpdate: "Проверить и установить обновления", download: "Скачать офлайн HTML",
       fixedVersion: "Этот HTML-файл не обновляется автоматически даже в сети."
@@ -993,6 +1027,8 @@ const messages = {
       hint: "İpucu", undo: "↶ Geri", forward: "↷ İleri", evalBtn: "◎ Değer.",
       newRound: "↺ Yeni", modeMenu: "☰ Mod", scoreboard: "Skor",
       tabTable: "Masa", tabTracker: "Taşlar", tabRecord: "Kayıt", tabEval: "Değer.",
+      you: "Sen", windEast: "Doğu", windSouth: "Güney", windWest: "Batı", windNorth: "Kuzey",
+      seatSelf: "{wind} (Sen)", seatWindNum: "{wind} (Koltuk {n})",
       feedbackLink: "Sorun veya öneri bildir", moreApps: "Diğer TaiOne uygulamaları ↗",
       checkUpdate: "Güncellemeleri kontrol et ve kur", download: "Çevrimdışı HTML indir",
       fixedVersion: "Bu HTML dosyası çevrimiçi olsa bile kendini asla güncellemez."
@@ -1003,6 +1039,8 @@ const messages = {
       hint: "تلميح", undo: "↶ تراجع", forward: "↷ للأمام", evalBtn: "◎ تقييم",
       newRound: "↺ جديد", modeMenu: "☰ الوضع", scoreboard: "النتائج",
       tabTable: "الطاولة", tabTracker: "القطع", tabRecord: "السجل", tabEval: "تقييم",
+      you: "أنت", windEast: "الشرق", windSouth: "الجنوب", windWest: "الغرب", windNorth: "الشمال",
+      seatSelf: "{wind} (أنت)", seatWindNum: "{wind} (المقعد {n})",
       feedbackLink: "الإبلاغ عن مشكلة أو اقتراح", moreApps: "تطبيقات TaiOne الأخرى ↗",
       checkUpdate: "التحقق من التحديثات والتثبيت", download: "تنزيل ملف HTML دون اتصال",
       fixedVersion: "لا يُحدَّث ملف HTML هذا تلقائيًا حتى عند الاتصال بالإنترنت."
@@ -1012,6 +1050,8 @@ const messages = {
       appTitle: "जापानी रीची माहजोंग", share: "साझा करें", discard: "फेंकें", pass: "पास",
       hint: "संकेत", undo: "↶ पूर्ववत", forward: "↷ आगे", evalBtn: "◎ मूल्यांकन",
       tabTable: "मेज़", tabTracker: "टाइल", tabRecord: "रिकॉर्ड", tabEval: "मूल्यांकन",
+      you: "आप", windEast: "पूर्व", windSouth: "दक्षिण", windWest: "पश्चिम", windNorth: "उत्तर",
+      seatSelf: "{wind} (आप)", seatWindNum: "{wind} (सीट {n})",
       feedbackLink: "समस्या या सुझाव भेजें", moreApps: "TaiOne के अन्य ऐप देखें ↗",
       checkUpdate: "अपडेट जांचें और इंस्टॉल करें", download: "ऑफ़लाइन HTML डाउनलोड करें",
       fixedVersion: "यह HTML फ़ाइल ऑनलाइन रहने पर भी स्वतः अपडेट नहीं होती।"
@@ -1021,6 +1061,8 @@ const messages = {
       appTitle: "জাপানি রিচি মাহজং", share: "শেয়ার", discard: "ফেলুন", pass: "পাস",
       hint: "ইঙ্গিত", undo: "↶ পূর্বাবস্থায়", forward: "↷ সামনে", evalBtn: "◎ মূল্যায়ন",
       tabTable: "টেবিল", tabTracker: "টাইল", tabRecord: "রেকর্ড", tabEval: "মূল্যায়ন",
+      you: "আপনি", windEast: "পূর্ব", windSouth: "দক্ষিণ", windWest: "পশ্চিম", windNorth: "উত্তর",
+      seatSelf: "{wind} (আপনি)", seatWindNum: "{wind} (আসন {n})",
       feedbackLink: "সমস্যা বা পরামর্শ জানান", moreApps: "TaiOne-এর অন্যান্য অ্যাপ দেখুন ↗",
       checkUpdate: "আপডেট যাচাই ও ইনস্টল করুন", download: "অফলাইন HTML ডাউনলোড করুন",
       fixedVersion: "এই HTML ফাইলটি অনলাইনে থাকলেও নিজে থেকে আপডেট হয় না।"
@@ -1030,6 +1072,8 @@ const messages = {
       appTitle: "Mahjong Riichi Jepang", share: "Bagikan", discard: "Buang", pass: "Lewat",
       hint: "Petunjuk", undo: "↶ Batal", forward: "↷ Maju", evalBtn: "◎ Eval",
       tabTable: "Meja", tabTracker: "Ubin", tabRecord: "Riwayat", tabEval: "Eval",
+      you: "Anda", windEast: "Timur", windSouth: "Selatan", windWest: "Barat", windNorth: "Utara",
+      seatSelf: "{wind} (Anda)", seatWindNum: "{wind} (Kursi {n})",
       feedbackLink: "Laporkan masalah / saran", moreApps: "Aplikasi TaiOne lainnya ↗",
       checkUpdate: "Periksa pembaruan dan pasang", download: "Unduh HTML luring",
       fixedVersion: "Berkas HTML ini tidak pernah memperbarui dirinya sendiri meskipun daring."
@@ -1039,6 +1083,8 @@ const messages = {
       appTitle: "Mạt chược Riichi Nhật Bản", share: "Chia sẻ", discard: "Đánh", pass: "Bỏ qua",
       hint: "Gợi ý", undo: "↶ Hoàn tác", forward: "↷ Tiến tới", evalBtn: "◎ Đánh giá",
       tabTable: "Bàn", tabTracker: "Quân", tabRecord: "Lịch sử", tabEval: "Đánh giá",
+      you: "Bạn", windEast: "Đông", windSouth: "Nam", windWest: "Tây", windNorth: "Bắc",
+      seatSelf: "{wind} (Bạn)", seatWindNum: "{wind} (Ghế {n})",
       feedbackLink: "Báo lỗi / góp ý", moreApps: "Ứng dụng khác của TaiOne ↗",
       checkUpdate: "Kiểm tra và cài bản cập nhật", download: "Tải HTML ngoại tuyến",
       fixedVersion: "Tệp HTML này không bao giờ tự cập nhật ngay cả khi trực tuyến."
@@ -1048,6 +1094,8 @@ const messages = {
       appTitle: "ไพ่นกกระจอกรีจิญี่ปุ่น", share: "แชร์", discard: "ทิ้งไพ่", pass: "ผ่าน",
       hint: "คำแนะนำ", undo: "↶ ย้อนกลับ", forward: "↷ ถัดไป", evalBtn: "◎ ประเมิน",
       tabTable: "โต๊ะ", tabTracker: "ติดตามไพ่", tabRecord: "บันทึก", tabEval: "ประเมิน",
+      you: "คุณ", windEast: "ตะวันออก", windSouth: "ใต้", windWest: "ตะวันตก", windNorth: "เหนือ",
+      seatSelf: "{wind} (คุณ)", seatWindNum: "{wind} (ที่นั่ง {n})",
       feedbackLink: "แจ้งปัญหาหรือข้อเสนอแนะ", moreApps: "แอปอื่นของ TaiOne ↗",
       checkUpdate: "ตรวจสอบและติดตั้งอัปเดต", download: "ดาวน์โหลด HTML ออฟไลน์",
       fixedVersion: "ไฟล์ HTML นี้จะไม่อัปเดตเองแม้เชื่อมต่ออินเทอร์เน็ต"

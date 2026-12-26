@@ -297,7 +297,9 @@ html[data-felt="linen"] .table-chip-btn[aria-pressed="true"] { color: #1f4d35; b
   background: rgba(255, 255, 255, 0.16);
   font-size: 0.7rem;
 }
-.seat-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 68px; }
+.seat-name { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
+.seat-side .seat-name { max-width: 92px; }
+.self-chip .seat-name { max-width: none; }
 .seat-role { font-size: 0.65rem; color: var(--felt-muted); white-space: nowrap; }
 .seat-dealer {
   font-size: 0.64rem;
@@ -358,7 +360,8 @@ html[data-felt="linen"] .table-chip-btn[aria-pressed="true"] { color: #1f4d35; b
   max-width: 92px;
   gap: 1px;
 }
-.mj-mini-back { width: 12px; height: 16px; flex: 0 0 auto; }
+.mj-svg { display: block; width: 100%; height: 100%; }
+.mj-svg.mj-mini-back, .mj-mini-back { width: 12px; height: 16px; flex: 0 0 auto; }
 
 .seat-melds {
   display: flex;
@@ -384,7 +387,6 @@ html[data-felt="linen"] .table-chip-btn[aria-pressed="true"] { color: #1f4d35; b
   border-radius: 3px;
   z-index: 2;
 }
-.mj-svg { display: block; width: 100%; height: 100%; }
 
 /* Middle Table Area + 4 Rivers */
 .table-mid {
@@ -545,6 +547,7 @@ html[data-felt="linen"] .claim-bar { background: rgba(251, 249, 244, 0.96); }
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  pointer-events: none;
 }
 html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
 
@@ -590,6 +593,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
 }
 .tile-btn.locked, .tile-btn:disabled { opacity: 0.42; cursor: not-allowed; }
 .tile-btn:disabled:hover { transform: none; }
+.tile-btn svg { pointer-events: none; }
 .tile-btn .risk-dot {
   position: absolute;
   top: -3px;
@@ -598,6 +602,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
   height: 8px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.9);
+  pointer-events: none;
 }
 .risk-dot.safe { background: #38a169; }
 .risk-dot.low { background: #68d391; }
@@ -719,7 +724,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
 
 .scoreboard-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
 .sb-cell { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 4px 2px; text-align: center; min-width: 0; }
-.sb-name { display: block; font-size: 0.68rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sb-name { display: block; font-size: 0.66rem; color: var(--muted); white-space: normal; line-height: 1.15; word-break: break-word; }
 .sb-val { display: block; font-size: 0.84rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .sb-val.pos { color: #246a45; }
 .sb-val.neg { color: var(--danger); }
@@ -753,8 +758,21 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
 .log-seat { font-weight: 700; margin-right: 4px; }
 
 /* Evaluation Panel */
-.status-pill { font-size: 0.68rem; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
-.status-pill.on { background: #d8ebe0; color: #1f4d35; }
+.status-pill {
+  min-height: 28px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.status-pill:hover:not(:disabled) { background: var(--surface); border-color: var(--accent); color: var(--ink); }
+.status-pill.on { background: #d8ebe0; color: #1f4d35; border-color: #9ec4ae; }
+.status-pill:disabled { opacity: 0.6; cursor: not-allowed; }
 .eval-body { font-size: 0.78rem; display: flex; flex-direction: column; gap: 6px; }
 .eval-empty { margin: 0; color: var(--muted); }
 .eval-summary { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 6px 8px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); font-weight: 700; }
@@ -770,8 +788,21 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
 
 /* Round Result Overlay */
 .round-result { position: absolute; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 10px; background: rgba(18, 28, 24, 0.78); }
-.result-card { width: 100%; max-width: 680px; max-height: 92%; overflow-y: auto; border-radius: 14px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); padding: 14px; display: flex; flex-direction: column; gap: 8px; }
-.result-title { margin: 0; font-size: 1.15rem; text-align: center; }
+.result-card { position: relative; width: 100%; max-width: 680px; max-height: 92%; overflow-y: auto; border-radius: 14px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.result-close-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
+  min-height: 34px;
+  font-size: 1.05rem;
+  opacity: 0.78;
+}
+.result-close-btn:hover { opacity: 1; }
+html[dir="rtl"] .result-close-btn { right: auto; left: 8px; }
+.result-title { margin: 0; padding: 0 36px; font-size: 1.15rem; text-align: center; }
 .result-sub { margin: 0; font-size: 0.85rem; color: var(--muted); text-align: center; }
 .result-dora-row { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; font-size: 0.76rem; }
 .dora-pair { display: inline-flex; align-items: center; gap: 4px; }
@@ -889,11 +920,12 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
   .pane-side .side-toolbar { display: none; }
   .seat-chip { padding: 1px 6px; gap: 4px; font-size: 0.68rem; }
   .seat-name { max-width: 48px; }
+  .self-chip .seat-name { max-width: none; }
   .seat-role { display: none; }
   .seat-riichi { width: 18px; height: 6px; }
   .table-mid { grid-template-columns: 56px minmax(0, 1fr) 56px; gap: 3px; }
   .seat-backs.vertical { max-width: 52px; }
-  .mj-mini-back { width: 9px; height: 12px; }
+  .mj-svg.mj-mini-back, .mj-mini-back { width: 9px; height: 12px; }
   .mj-tile-sm { width: 17px; height: 23px; }
   .river-top, .river-bottom { grid-template-columns: repeat(6, minmax(0, 19px)); }
   .river-left, .river-right { grid-template-columns: repeat(6, minmax(0, 14px)); gap: 1px; }
@@ -927,6 +959,53 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
 
   .side-toolbar { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1fr); }
   .seat-config-box { grid-template-columns: 1fr; }
+}
+
+/* Desktop >= 960px: Left 100% full-height felt table, topbar tucked cleanly at top of right sidebar */
+@media (min-width: 960px) {
+  .app-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(308px, 344px);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 8px;
+    padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap)) calc(env(safe-area-inset-right, 0px) + 8px) calc(env(safe-area-inset-bottom, 0px) + 8px) calc(env(safe-area-inset-left, 0px) + 8px);
+  }
+  .workspace { display: contents; }
+  .pane-table { grid-column: 1; grid-row: 1 / 3; min-height: 0; }
+  .topbar {
+    grid-column: 2;
+    grid-row: 1;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 4px 2px 8px;
+    border-bottom: 1px solid var(--line);
+  }
+  .brand-row {
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  .top-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .lang-select { flex: 1 1 auto; }
+  .pane-side {
+    grid-column: 2;
+    grid-row: 2;
+    padding-top: 8px;
+  }
+  .table-felt { padding: 10px 12px 12px; gap: 6px; }
+  .dora-tiles .mj-tile-sm { width: 22px; height: 29px; }
+  .mj-tile-sm { width: 24px; height: 32px; }
+  .mj-svg.mj-mini-back, .mj-mini-back { width: 14px; height: 19px; }
+  .seat-backs.vertical { max-width: 112px; }
+  .table-mid { grid-template-columns: minmax(76px, 128px) minmax(0, 1fr) minmax(76px, 128px); gap: 8px; }
+  .river { grid-template-columns: repeat(6, minmax(0, clamp(20px, 2.35vw, 36px))); gap: 2px; }
+  .river-left, .river-right { max-height: none; }
+  .compass-hub { min-width: 92px; max-width: 152px; padding: 8px 10px; }
+  .player-hand { min-height: 86px; gap: 3px; }
+  .tile-btn { width: clamp(46px, 4.35vw, 64px); height: auto; aspect-ratio: 3 / 4; flex: 0 1 clamp(46px, 4.35vw, 64px); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -977,7 +1056,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
           <div id="seat2" class="seat seat-top" data-seat="2">
             <div class="seat-chip">
               <span class="seat-wind" id="seat2Wind">W</span>
-              <span class="seat-name" id="seat2Name">North</span>
+              <span class="seat-name" id="seat2Name">West</span>
               <span class="seat-role" id="seat2Role">AI</span>
               <span class="seat-dealer" id="seat2Dealer" hidden></span>
               <span class="seat-riichi" id="seat2Riichi" hidden></span>
@@ -994,7 +1073,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
             <div id="seat1" class="seat seat-side seat-left" data-seat="1">
               <div class="seat-chip">
                 <span class="seat-wind" id="seat1Wind">S</span>
-                <span class="seat-name" id="seat1Name">West</span>
+                <span class="seat-name" id="seat1Name">South</span>
                 <span class="seat-role" id="seat1Role">AI</span>
                 <span class="seat-dealer" id="seat1Dealer" hidden></span>
                 <span class="seat-riichi" id="seat1Riichi" hidden></span>
@@ -1023,7 +1102,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
             <div id="seat3" class="seat seat-side seat-right" data-seat="3">
               <div class="seat-chip">
                 <span class="seat-wind" id="seat3Wind">N</span>
-                <span class="seat-name" id="seat3Name">East</span>
+                <span class="seat-name" id="seat3Name">North</span>
                 <span class="seat-role" id="seat3Role">AI</span>
                 <span class="seat-dealer" id="seat3Dealer" hidden></span>
                 <span class="seat-riichi" id="seat3Riichi" hidden></span>
@@ -1057,7 +1136,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
             <div id="seat0" class="self-meta">
               <div class="seat-chip self-chip">
                 <span class="seat-wind" id="seat0Wind">E</span>
-                <span class="seat-name" id="seat0Name">You</span>
+                <span class="seat-name" id="seat0Name">East (You)</span>
                 <span class="seat-role" id="seat0Role">Human</span>
                 <span class="seat-dealer" id="seat0Dealer" hidden></span>
                 <span class="seat-riichi" id="seat0Riichi" hidden></span>
@@ -1084,6 +1163,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
           <!-- End-of-Round Showdown Overlay -->
           <div id="roundResult" class="round-result" hidden>
             <div class="result-card">
+              <button id="resultCloseBtn" type="button" class="icon-btn result-close-btn" aria-label="Close">×</button>
               <h2 id="resultHeadline" class="result-title">Round Complete</h2>
               <p id="resultSub" class="result-sub"></p>
               <div id="resultDoraRow" class="result-dora-row" hidden></div>
@@ -1161,7 +1241,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
         <section class="side-card panel-eval" aria-label="Evaluation">
           <div class="card-head">
             <h2 data-text="evalTitle">◎ Evaluation</h2>
-            <span id="evalStatusTag" class="status-pill">Off</span>
+            <button id="evalStatusTag" type="button" class="status-pill" aria-pressed="false">Off</button>
           </div>
           <div id="evalBody" class="eval-body">
             <p class="eval-empty" data-text="evalPrompt">Enable “◎ Eval” to inspect shanten, effective draws (ukeire), deal-in risk, riichi suggestion, and betaori advice.</p>
@@ -1498,6 +1578,12 @@ const messages = {
     "tabRecord": "Record",
     "tabEval": "Eval",
     "you": "You",
+    "windEast": "East",
+    "windSouth": "South",
+    "windWest": "West",
+    "windNorth": "North",
+    "seatSelf": "{wind} (You)",
+    "seatWindNum": "{wind} (Seat {n})",
     "west": "South",
     "north": "West",
     "east": "North",
@@ -1789,6 +1875,12 @@ const messages = {
     "tabRecord": "紀錄",
     "tabEval": "評估",
     "you": "你",
+    "windEast": "東家",
+    "windSouth": "南家",
+    "windWest": "西家",
+    "windNorth": "北家",
+    "seatSelf": "{wind}（你）",
+    "seatWindNum": "{wind}（座位 {n}）",
     "west": "南家",
     "north": "西家",
     "east": "北家",
@@ -2080,6 +2172,12 @@ const messages = {
     "tabRecord": "牌譜",
     "tabEval": "評価",
     "you": "あなた",
+    "windEast": "東家",
+    "windSouth": "南家",
+    "windWest": "西家",
+    "windNorth": "北家",
+    "seatSelf": "{wind}（あなた）",
+    "seatWindNum": "{wind}（席 {n}）",
     "west": "南家",
     "north": "西家",
     "east": "北家",
@@ -2331,7 +2429,9 @@ const messages = {
       err_generic: "当前无法执行此操作。",
       confirmNewHand: "再按一次“新一局”以放弃本局并重开。",
       confirmResetScores: "再按一次“归零”以将四家点数重设为 25,000。",
-      pickKan: "选择杠牌", hostOnlyNext: "请等待房主开启下一局。"
+      pickKan: "选择杠牌", hostOnlyNext: "请等待房主开启下一局。",
+      windEast: "东家", windSouth: "南家", windWest: "西家", windNorth: "北家",
+      seatSelf: "{wind}（你）", seatWindNum: "{wind}（座位 {n}）"
     }),
     "ko": {
       name: "한국어", language: "언어", auto: "자동", help: "도움말", close: "닫기",
@@ -2340,6 +2440,8 @@ const messages = {
       undo: "↶ 무르기", forward: "↷ 앞으로", evalBtn: "◎ 평가", newRound: "↺ 새 국",
       modeMenu: "☰ 모드", scoreboard: "점수판", tabTable: "탁", tabTracker: "카운트",
       tabRecord: "기록", tabEval: "평가", furitenBadge: "후리텐", doraLabel: "도라",
+      you: "나", windEast: "동가", windSouth: "남가", windWest: "서가", windNorth: "북가",
+      seatSelf: "{wind} (나)", seatWindNum: "{wind} (좌석 {n})",
       feedbackLink: "문제/제안 보내기", moreApps: "TaiOne의 다른 앱 보기 ↗",
       checkUpdate: "업데이트 확인 및 설치", download: "오프라인 HTML 다운로드",
       fixedVersion: "이 HTML 파일은 온라인에서도 자동 업데이트되지 않습니다."
@@ -2350,6 +2452,8 @@ const messages = {
       hint: "Pista", undo: "↶ Deshacer", forward: "↷ Avanzar", evalBtn: "◎ Eval.",
       newRound: "↺ Nueva", modeMenu: "☰ Modo", scoreboard: "Marcador",
       tabTable: "Mesa", tabTracker: "Fichas", tabRecord: "Registro", tabEval: "Eval.",
+      you: "Tú", windEast: "Este", windSouth: "Sur", windWest: "Oeste", windNorth: "Norte",
+      seatSelf: "{wind} (Tú)", seatWindNum: "{wind} (Asiento {n})",
       feedbackLink: "Informar problema / sugerencia", moreApps: "Explorar otras apps de TaiOne ↗",
       checkUpdate: "Buscar e instalar actualizaciones", download: "Descargar HTML sin conexión",
       fixedVersion: "Este archivo HTML nunca se actualiza solo, ni siquiera en línea."
@@ -2360,6 +2464,8 @@ const messages = {
       hint: "Dica", undo: "↶ Desfazer", forward: "↷ Avançar", evalBtn: "◎ Aval.",
       newRound: "↺ Nova", modeMenu: "☰ Modo", scoreboard: "Placar",
       tabTable: "Mesa", tabTracker: "Peças", tabRecord: "Registro", tabEval: "Aval.",
+      you: "Você", windEast: "Leste", windSouth: "Sul", windWest: "Oeste", windNorth: "Norte",
+      seatSelf: "{wind} (Você)", seatWindNum: "{wind} (Assento {n})",
       feedbackLink: "Relatar problema / sugestão", moreApps: "Outros apps da TaiOne ↗",
       checkUpdate: "Verificar e instalar atualizações", download: "Baixar HTML offline",
       fixedVersion: "Este arquivo HTML nunca se atualiza sozinho, mesmo online."
@@ -2370,6 +2476,8 @@ const messages = {
       hint: "Indice", undo: "↶ Annuler", forward: "↷ Avancer", evalBtn: "◎ Éval.",
       newRound: "↺ Nouvelle", modeMenu: "☰ Mode", scoreboard: "Scores",
       tabTable: "Table", tabTracker: "Tuiles", tabRecord: "Journal", tabEval: "Éval.",
+      you: "Vous", windEast: "Est", windSouth: "Sud", windWest: "Ouest", windNorth: "Nord",
+      seatSelf: "{wind} (Vous)", seatWindNum: "{wind} (Siège {n})",
       feedbackLink: "Signaler un problème / suggestion", moreApps: "Autres applis TaiOne ↗",
       checkUpdate: "Rechercher et installer les mises à jour", download: "Télécharger HTML hors ligne",
       fixedVersion: "Ce fichier HTML ne se met jamais à jour automatiquement, même en ligne."
@@ -2380,6 +2488,8 @@ const messages = {
       hint: "Hinweis", undo: "↶ Zurück", forward: "↷ Vorwärts", evalBtn: "◎ Bew.",
       newRound: "↺ Neu", modeMenu: "☰ Modus", scoreboard: "Punkte",
       tabTable: "Tisch", tabTracker: "Steine", tabRecord: "Protokoll", tabEval: "Bew.",
+      you: "Du", windEast: "Ost", windSouth: "Süd", windWest: "West", windNorth: "Nord",
+      seatSelf: "{wind} (Du)", seatWindNum: "{wind} (Platz {n})",
       feedbackLink: "Problem oder Vorschlag melden", moreApps: "Weitere Apps von TaiOne ↗",
       checkUpdate: "Nach Updates suchen & installieren", download: "Offline-HTML laden",
       fixedVersion: "Diese HTML-Datei aktualisiert sich auch online niemals automatisch."
@@ -2390,6 +2500,8 @@ const messages = {
       hint: "Suggerimento", undo: "↶ Annulla", forward: "↷ Avanti", evalBtn: "◎ Valuta",
       newRound: "↺ Nuova", modeMenu: "☰ Modo", scoreboard: "Punteggi",
       tabTable: "Tavolo", tabTracker: "Tessere", tabRecord: "Registro", tabEval: "Valuta",
+      you: "Tu", windEast: "Est", windSouth: "Sud", windWest: "Ovest", windNorth: "Nord",
+      seatSelf: "{wind} (Tu)", seatWindNum: "{wind} (Posto {n})",
       feedbackLink: "Segnala problema / suggerimento", moreApps: "Altre app di TaiOne ↗",
       checkUpdate: "Controlla e installa aggiornamenti", download: "Scarica HTML offline",
       fixedVersion: "Questo file HTML non si aggiorna mai automaticamente, nemmeno online."
@@ -2400,6 +2512,8 @@ const messages = {
       hint: "Подсказка", undo: "↶ Назад", forward: "↷ Вперёд", evalBtn: "◎ Оценка",
       newRound: "↺ Новая", modeMenu: "☰ Режим", scoreboard: "Счёт",
       tabTable: "Стол", tabTracker: "Тайлы", tabRecord: "Запись", tabEval: "Оценка",
+      you: "Вы", windEast: "Восток", windSouth: "Юг", windWest: "Запад", windNorth: "Север",
+      seatSelf: "{wind} (Вы)", seatWindNum: "{wind} (Место {n})",
       feedbackLink: "Сообщить о проблеме / идее", moreApps: "Другие приложения TaiOne ↗",
       checkUpdate: "Проверить и установить обновления", download: "Скачать офлайн HTML",
       fixedVersion: "Этот HTML-файл не обновляется автоматически даже в сети."
@@ -2410,6 +2524,8 @@ const messages = {
       hint: "İpucu", undo: "↶ Geri", forward: "↷ İleri", evalBtn: "◎ Değer.",
       newRound: "↺ Yeni", modeMenu: "☰ Mod", scoreboard: "Skor",
       tabTable: "Masa", tabTracker: "Taşlar", tabRecord: "Kayıt", tabEval: "Değer.",
+      you: "Sen", windEast: "Doğu", windSouth: "Güney", windWest: "Batı", windNorth: "Kuzey",
+      seatSelf: "{wind} (Sen)", seatWindNum: "{wind} (Koltuk {n})",
       feedbackLink: "Sorun veya öneri bildir", moreApps: "Diğer TaiOne uygulamaları ↗",
       checkUpdate: "Güncellemeleri kontrol et ve kur", download: "Çevrimdışı HTML indir",
       fixedVersion: "Bu HTML dosyası çevrimiçi olsa bile kendini asla güncellemez."
@@ -2420,6 +2536,8 @@ const messages = {
       hint: "تلميح", undo: "↶ تراجع", forward: "↷ للأمام", evalBtn: "◎ تقييم",
       newRound: "↺ جديد", modeMenu: "☰ الوضع", scoreboard: "النتائج",
       tabTable: "الطاولة", tabTracker: "القطع", tabRecord: "السجل", tabEval: "تقييم",
+      you: "أنت", windEast: "الشرق", windSouth: "الجنوب", windWest: "الغرب", windNorth: "الشمال",
+      seatSelf: "{wind} (أنت)", seatWindNum: "{wind} (المقعد {n})",
       feedbackLink: "الإبلاغ عن مشكلة أو اقتراح", moreApps: "تطبيقات TaiOne الأخرى ↗",
       checkUpdate: "التحقق من التحديثات والتثبيت", download: "تنزيل ملف HTML دون اتصال",
       fixedVersion: "لا يُحدَّث ملف HTML هذا تلقائيًا حتى عند الاتصال بالإنترنت."
@@ -2429,6 +2547,8 @@ const messages = {
       appTitle: "जापानी रीची माहजोंग", share: "साझा करें", discard: "फेंकें", pass: "पास",
       hint: "संकेत", undo: "↶ पूर्ववत", forward: "↷ आगे", evalBtn: "◎ मूल्यांकन",
       tabTable: "मेज़", tabTracker: "टाइल", tabRecord: "रिकॉर्ड", tabEval: "मूल्यांकन",
+      you: "आप", windEast: "पूर्व", windSouth: "दक्षिण", windWest: "पश्चिम", windNorth: "उत्तर",
+      seatSelf: "{wind} (आप)", seatWindNum: "{wind} (सीट {n})",
       feedbackLink: "समस्या या सुझाव भेजें", moreApps: "TaiOne के अन्य ऐप देखें ↗",
       checkUpdate: "अपडेट जांचें और इंस्टॉल करें", download: "ऑफ़लाइन HTML डाउनलोड करें",
       fixedVersion: "यह HTML फ़ाइल ऑनलाइन रहने पर भी स्वतः अपडेट नहीं होती।"
@@ -2438,6 +2558,8 @@ const messages = {
       appTitle: "জাপানি রিচি মাহজং", share: "শেয়ার", discard: "ফেলুন", pass: "পাস",
       hint: "ইঙ্গিত", undo: "↶ পূর্বাবস্থায়", forward: "↷ সামনে", evalBtn: "◎ মূল্যায়ন",
       tabTable: "টেবিল", tabTracker: "টাইল", tabRecord: "রেকর্ড", tabEval: "মূল্যায়ন",
+      you: "আপনি", windEast: "পূর্ব", windSouth: "দক্ষিণ", windWest: "পশ্চিম", windNorth: "উত্তর",
+      seatSelf: "{wind} (আপনি)", seatWindNum: "{wind} (আসন {n})",
       feedbackLink: "সমস্যা বা পরামর্শ জানান", moreApps: "TaiOne-এর অন্যান্য অ্যাপ দেখুন ↗",
       checkUpdate: "আপডেট যাচাই ও ইনস্টল করুন", download: "অফলাইন HTML ডাউনলোড করুন",
       fixedVersion: "এই HTML ফাইলটি অনলাইনে থাকলেও নিজে থেকে আপডেট হয় না।"
@@ -2447,6 +2569,8 @@ const messages = {
       appTitle: "Mahjong Riichi Jepang", share: "Bagikan", discard: "Buang", pass: "Lewat",
       hint: "Petunjuk", undo: "↶ Batal", forward: "↷ Maju", evalBtn: "◎ Eval",
       tabTable: "Meja", tabTracker: "Ubin", tabRecord: "Riwayat", tabEval: "Eval",
+      you: "Anda", windEast: "Timur", windSouth: "Selatan", windWest: "Barat", windNorth: "Utara",
+      seatSelf: "{wind} (Anda)", seatWindNum: "{wind} (Kursi {n})",
       feedbackLink: "Laporkan masalah / saran", moreApps: "Aplikasi TaiOne lainnya ↗",
       checkUpdate: "Periksa pembaruan dan pasang", download: "Unduh HTML luring",
       fixedVersion: "Berkas HTML ini tidak pernah memperbarui dirinya sendiri meskipun daring."
@@ -2456,6 +2580,8 @@ const messages = {
       appTitle: "Mạt chược Riichi Nhật Bản", share: "Chia sẻ", discard: "Đánh", pass: "Bỏ qua",
       hint: "Gợi ý", undo: "↶ Hoàn tác", forward: "↷ Tiến tới", evalBtn: "◎ Đánh giá",
       tabTable: "Bàn", tabTracker: "Quân", tabRecord: "Lịch sử", tabEval: "Đánh giá",
+      you: "Bạn", windEast: "Đông", windSouth: "Nam", windWest: "Tây", windNorth: "Bắc",
+      seatSelf: "{wind} (Bạn)", seatWindNum: "{wind} (Ghế {n})",
       feedbackLink: "Báo lỗi / góp ý", moreApps: "Ứng dụng khác của TaiOne ↗",
       checkUpdate: "Kiểm tra và cài bản cập nhật", download: "Tải HTML ngoại tuyến",
       fixedVersion: "Tệp HTML này không bao giờ tự cập nhật ngay cả khi trực tuyến."
@@ -2465,6 +2591,8 @@ const messages = {
       appTitle: "ไพ่นกกระจอกรีจิญี่ปุ่น", share: "แชร์", discard: "ทิ้งไพ่", pass: "ผ่าน",
       hint: "คำแนะนำ", undo: "↶ ย้อนกลับ", forward: "↷ ถัดไป", evalBtn: "◎ ประเมิน",
       tabTable: "โต๊ะ", tabTracker: "ติดตามไพ่", tabRecord: "บันทึก", tabEval: "ประเมิน",
+      you: "คุณ", windEast: "ตะวันออก", windSouth: "ใต้", windWest: "ตะวันตก", windNorth: "เหนือ",
+      seatSelf: "{wind} (คุณ)", seatWindNum: "{wind} (ที่นั่ง {n})",
       feedbackLink: "แจ้งปัญหาหรือข้อเสนอแนะ", moreApps: "แอปอื่นของ TaiOne ↗",
       checkUpdate: "ตรวจสอบและติดตั้งอัปเดต", download: "ดาวน์โหลด HTML ออฟไลน์",
       fixedVersion: "ไฟล์ HTML นี้จะไม่อัปเดตเองแม้เชื่อมต่ออินเทอร์เน็ต"
@@ -6470,6 +6598,7 @@ if (typeof module !== 'undefined' && module.exports) {
   const RTL_LANGS = new Set(['ar']);
   const WIND_CHARS = ['東', '南', '西', '北'];
   const WIND_EN = ['E', 'S', 'W', 'N'];
+  const WIND_KEYS = ['windEast', 'windSouth', 'windWest', 'windNorth'];
 
   function readStorageSafe() {
     try {
@@ -6546,6 +6675,7 @@ if (typeof module !== 'undefined' && module.exports) {
   const p2pPendingClaims = new Map(); // host-only: seat -> action
   const localPendingClaims = new Map(); // pass-and-play: seat -> action
   let currentRoundProof = null;
+  let resultDismissed = false;
   let newHandArmedUntil = 0;
   let resetScoreArmedUntil = 0;
   let shareSummaryText = '';
@@ -6649,6 +6779,9 @@ if (typeof module !== 'undefined' && module.exports) {
     const verEl = $('version');
     if (verEl && typeof RELEASE === 'string') verEl.textContent = RELEASE + ' by TaiOne';
 
+    const rClose = $('resultCloseBtn');
+    if (rClose) rClose.setAttribute('aria-label', t('close'));
+
     const fb = $('feedbackLink');
     if (fb && typeof RELEASE === 'string') {
       fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?app=riichi-mahjong&v=' +
@@ -6701,12 +6834,14 @@ if (typeof module !== 'undefined' && module.exports) {
   }
 
   function seatDisplayName(seat) {
+    const wind = state ? (seat - state.dealerSeat + 4) % 4 : seat;
+    const windName = t(WIND_KEYS[wind]);
     if (playMode === 'p2p') {
-      if (p2pRole === 'spectator') return t('seatLabel', { n: seat + 1 });
-      return seat === p2pSeat ? t('you') : t('seatLabel', { n: seat + 1 });
+      if (p2pRole === 'spectator') return t('seatWindNum', { wind: windName, n: seat + 1 });
+      return seat === p2pSeat ? t('seatSelf', { wind: windName }) : windName;
     }
-    if (playMode === 'local') return t('seatLabel', { n: seat + 1 });
-    return [t('you'), t('west'), t('north'), t('east')][seat];
+    if (playMode === 'local') return t('seatWindNum', { wind: windName, n: seat + 1 });
+    return seat === 0 ? t('seatSelf', { wind: windName }) : windName;
   }
 
   function isHumanSeat(seat) {
@@ -7217,15 +7352,18 @@ if (typeof module !== 'undefined' && module.exports) {
     const allowed = isEvalAllowedForSeat(viewingSeat);
     if (!allowed) {
       tag.textContent = t('evalLocked'); tag.className = 'status-pill';
+      tag.setAttribute('aria-pressed', 'false'); tag.disabled = true;
       body.innerHTML = '<p class="eval-empty">' + t('assistOff') + '</p>';
       return;
     }
     if (!evalEnabled) {
       tag.textContent = t('evalOff'); tag.className = 'status-pill';
+      tag.setAttribute('aria-pressed', 'false'); tag.disabled = false;
       body.innerHTML = '<p class="eval-empty">' + t('evalPrompt') + '</p>';
       return;
     }
     tag.textContent = t('evalOn'); tag.className = 'status-pill on';
+    tag.setAttribute('aria-pressed', 'true'); tag.disabled = false;
     const pub = AI.makePublicView(state, viewingSeat);
     if (pub.myHand.length % 3 !== 2) {
       const sh = AI.calculateShanten(C.countsFromUids(pub.myHand), pub.players[viewingSeat].melds.length);
@@ -7266,7 +7404,8 @@ if (typeof module !== 'undefined' && module.exports) {
   function renderRoundResult() {
     const ov = $('roundResult');
     if (!ov) return;
-    if (state.phase !== 'ended' || !state.result) { ov.hidden = true; return; }
+    if (state.phase !== 'ended' || !state.result) { resultDismissed = false; ov.hidden = true; return; }
+    if (resultDismissed) { ov.hidden = true; return; }
     ov.hidden = false;
     const res = state.result;
     const hl = $('resultHeadline');
@@ -7694,6 +7833,7 @@ if (typeof module !== 'undefined' && module.exports) {
       localPendingClaims.clear();
       p2pPendingClaims.clear();
       state = prev;
+      resultDismissed = false;
       selectedTileUid = null; hintedTileUid = null; riichiArmed = false;
       syncScoresSnapshot();
       renderAll();
@@ -7707,6 +7847,7 @@ if (typeof module !== 'undefined' && module.exports) {
     if (next) {
       cancelPendingTimers();
       state = next;
+      resultDismissed = false;
       selectedTileUid = null; hintedTileUid = null; riichiArmed = false;
       syncScoresSnapshot();
       renderAll();
@@ -7727,6 +7868,7 @@ if (typeof module !== 'undefined' && module.exports) {
     localPendingClaims.clear();
     p2pPendingClaims.clear();
     currentRoundProof = null;
+    resultDismissed = false;
     selectedTileUid = null; hintedTileUid = null; riichiArmed = false;
     const extra = Object.assign({ rules: prefs.rules }, opts || {});
     if (playMode === 'p2p' && activeTransport && activeTransport.isHost && !extra.wall) {
@@ -7750,6 +7892,7 @@ if (typeof module !== 'undefined' && module.exports) {
     cancelPendingTimers();
     localPendingClaims.clear();
     p2pPendingClaims.clear();
+    resultDismissed = false;
     selectedTileUid = null; hintedTileUid = null; riichiArmed = false;
     const extra = {};
     if (playMode === 'p2p' && activeTransport && activeTransport.isHost) {
@@ -7770,6 +7913,7 @@ if (typeof module !== 'undefined' && module.exports) {
   function loadPuzzle(pzId) {
     cancelPendingTimers();
     state = C.createPuzzleState(pzId, prefs.rules);
+    resultDismissed = false;
     viewingSeat = 0; selectedTileUid = null; hintedTileUid = null; riichiArmed = false;
     $('puzzleDialog')?.close();
     setMobileTab('table');
@@ -8120,7 +8264,8 @@ if (typeof module !== 'undefined' && module.exports) {
     $('newRoundBtn')?.addEventListener('click', handleNewRound);
     $('mNewBtn')?.addEventListener('click', handleNewRound);
     $('resultNextBtn')?.addEventListener('click', startNextHand);
-    $('resultReplayBtn')?.addEventListener('click', () => { $('roundResult').hidden = true; setSideTab('record'); if (window.innerWidth <= 959) setMobileTab('record'); });
+    $('resultCloseBtn')?.addEventListener('click', () => { resultDismissed = true; const ov = $('roundResult'); if (ov) ov.hidden = true; });
+    $('resultReplayBtn')?.addEventListener('click', () => { resultDismissed = true; $('roundResult').hidden = true; setSideTab('record'); if (window.innerWidth <= 959) setMobileTab('record'); });
 
     $('undoBtn')?.addEventListener('click', onUndo);
     $('mUndoBtn')?.addEventListener('click', onUndo);
@@ -8140,6 +8285,7 @@ if (typeof module !== 'undefined' && module.exports) {
     };
     $('evalToggleBtn')?.addEventListener('click', toggleEval);
     $('mEvalBtn')?.addEventListener('click', toggleEval);
+    $('evalStatusTag')?.addEventListener('click', toggleEval);
 
     $('discardBtn')?.addEventListener('click', () => {
       if (selectedTileUid == null) { showToast(t('selectFirst')); return; }
@@ -8227,7 +8373,7 @@ if (typeof module !== 'undefined' && module.exports) {
       const imp = C.importRecordText($('ioTextarea').value);
       if (!imp.ok) { $('ioStatus').textContent = t('ioError'); return; }
       cancelPendingTimers();
-      state = imp.state; viewingSeat = 0; selectedTileUid = null; hintedTileUid = null; riichiArmed = false;
+      state = imp.state; resultDismissed = false; viewingSeat = 0; selectedTileUid = null; hintedTileUid = null; riichiArmed = false;
       $('ioStatus').textContent = t('ioLoaded');
       $('ioDialog').close();
       renderAll();
@@ -8293,6 +8439,8 @@ if (typeof module !== 'undefined' && module.exports) {
       }
       if (e.key === 'Escape') {
         document.querySelectorAll('dialog[open]').forEach(d => d.close());
+        const ov = $('roundResult');
+        if (ov && !ov.hidden) { resultDismissed = true; ov.hidden = true; }
       }
     });
 
