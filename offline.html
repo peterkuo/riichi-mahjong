@@ -214,7 +214,8 @@ button, select, input, textarea { font: inherit; color: inherit; }
   font-size: 0.7rem;
   min-width: 0;
 }
-.rule-tag, .crypto-badge {
+.mobile-mode-tag { display: none; }
+.rule-tag, .crypto-badge, .mobile-mode-tag {
   padding: 2px 7px;
   border-radius: 999px;
   background: var(--felt-chip);
@@ -418,10 +419,10 @@ html[data-felt="linen"] .center-arena { background: rgba(255, 255, 255, 0.25); }
   gap: 4px;
 }
 .river {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(6, 24px);
   gap: 2px;
-  align-content: center;
+  align-content: start;
   justify-content: center;
   min-height: 28px;
   overflow: hidden;
@@ -430,9 +431,8 @@ html[data-felt="linen"] .center-arena { background: rgba(255, 255, 255, 0.25); }
 .river-left, .river-right { align-content: center; max-height: 165px; }
 .river-tile {
   position: relative;
-  width: 24px;
-  height: 32px;
-  flex: 0 0 auto;
+  width: 100%;
+  aspect-ratio: 3 / 4;
   transition: transform 0.12s, outline 0.12s;
 }
 .river-tile.last-discard { outline: 2px solid #59c983; border-radius: 3px; }
@@ -588,7 +588,8 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
   border-radius: 999px;
   background: #59c983;
 }
-.tile-btn.locked { opacity: 0.52; }
+.tile-btn.locked, .tile-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+.tile-btn:disabled:hover { transform: none; }
 .tile-btn .risk-dot {
   position: absolute;
   top: -3px;
@@ -883,6 +884,9 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
 
   .table-felt { padding: 5px 5px 6px; border-radius: 10px; gap: 3px; }
   .rule-tag { display: none; }
+  .mobile-mode-tag { display: inline-block; color: #f6e2a5; font-weight: 700; max-width: 92px; }
+  html[data-felt="linen"] .mobile-mode-tag { color: #1f4d35; }
+  .pane-side .side-toolbar { display: none; }
   .seat-chip { padding: 1px 6px; gap: 4px; font-size: 0.68rem; }
   .seat-name { max-width: 48px; }
   .seat-role { display: none; }
@@ -891,7 +895,9 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
   .seat-backs.vertical { max-width: 52px; }
   .mj-mini-back { width: 9px; height: 12px; }
   .mj-tile-sm { width: 17px; height: 23px; }
-  .river-tile { width: 19px; height: 25px; }
+  .river-top, .river-bottom { grid-template-columns: repeat(6, minmax(0, 19px)); }
+  .river-left, .river-right { grid-template-columns: repeat(6, minmax(0, 14px)); gap: 1px; }
+  .river-tile { width: 100%; height: auto; aspect-ratio: 3 / 4; }
   .compass-hub { min-width: 68px; max-width: 90px; padding: 4px 5px; }
   .compass-wind { font-size: 0.88rem; }
   .compass-wall { font-size: 0.64rem; }
@@ -899,7 +905,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
   .turn-banner { font-size: 0.62rem; }
 
   .mobile-quick-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
-  .mq-btn { min-height: 32px; border-radius: 7px; border: 1px solid var(--felt-border); background: var(--felt-chip); color: var(--felt-ink); font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+  .mq-btn { min-height: 36px; border-radius: 7px; border: 1px solid var(--felt-border); background: var(--felt-chip); color: var(--felt-ink); font-size: 0.8rem; font-weight: 700; cursor: pointer; }
   .mq-btn:disabled { opacity: 0.4; }
   .mq-btn[aria-pressed="true"] { border-color: #f0c969; color: #f6e2a5; }
 
@@ -910,8 +916,9 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
   .tile-btn.drawn-gap { margin-left: 8px; }
   .tile-btn.selected { transform: translateY(-9px); }
 
-  .hand-actions { gap: 4px; }
-  .act-btn { min-height: 40px; padding: 0 8px; font-size: 0.76rem; flex: 1; }
+  .hand-actions { gap: 5px; }
+  .act-btn { min-height: 44px; padding: 0 10px; font-size: 0.82rem; flex: 1; }
+  #discardBtn { flex: 2; font-size: 0.88rem; }
   .result-scores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
   .mobile-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding: 4px 6px 6px; background: var(--bg); border-top: 1px solid var(--line); flex-shrink: 0; }
@@ -934,7 +941,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
       <div class="brand-row">
         <h1 id="appTitle" class="app-title" data-text="appTitle">Japanese Riichi Mahjong</h1>
         <span id="modeBadge" class="mode-badge" data-text="modeSolo">Solo vs AI</span>
-        <span id="version" class="version-tag" dir="ltr">v001 by TaiOne</span>
+        <span id="version" class="version-tag" dir="ltr">v002 by TaiOne</span>
       </div>
       <div class="top-controls">
         <select id="levelSelect" class="ctrl-select level-select" aria-label="AI Difficulty"></select>
@@ -956,6 +963,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
         <div class="table-felt">
           <!-- Compact Status Strip + Dora Indicators -->
           <div class="table-meta-bar">
+            <span id="mobileModeTag" class="mobile-mode-tag" data-text="modeSolo">Solo vs AI</span>
             <span id="ruleTag" class="rule-tag">Hanchan · Aka · Kuitan</span>
             <div class="dora-strip" id="doraStrip" aria-label="Dora indicators">
               <span class="dora-label" data-text="doraLabel">Dora</span>
@@ -1070,8 +1078,6 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
               <button id="riichiBtn" type="button" class="act-btn riichi-btn" hidden data-text="riichi">Riichi</button>
               <button id="kongSelfBtn" type="button" class="act-btn" hidden data-text="kong">Kan</button>
               <button id="kyuushuBtn" type="button" class="act-btn" hidden data-text="kyuushu">9-Term</button>
-              <button id="hintBtn" type="button" class="act-btn" data-text="hint">Hint</button>
-              <button id="clearSelBtn" type="button" class="act-btn subtle" data-text="deselect">Clear</button>
             </div>
           </div>
 
@@ -1205,6 +1211,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
           <button type="button" class="seg-btn active" data-mode="solo" data-text="modeSolo">Solo vs AI</button>
           <button type="button" class="seg-btn" data-mode="local" data-text="modeLocal">Pass &amp; Play</button>
           <button type="button" class="seg-btn" data-mode="p2p" data-text="modeP2P">Online P2P</button>
+          <button type="button" class="seg-btn" id="modeWwydBtn" data-mode="puzzle" data-text="modePuzzle">WWYD</button>
         </div>
         <div id="seatConfigBox" class="seat-config-box"></div>
         <div class="field-row">
@@ -1384,7 +1391,7 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.</pre></details>
-        <a id="feedbackLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/feedback/?app=riichi-mahjong&amp;v=v001&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report issue / suggestion</a>
+        <a id="feedbackLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/feedback/?app=riichi-mahjong&amp;v=v002&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedbackLink">Report issue / suggestion</a>
         <a id="moreAppsLink" class="more-apps-link" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">Explore other apps by TaiOne ↗</a>
       </footer>
     </div>
@@ -1405,7 +1412,7 @@ SOFTWARE.</pre></details>
   <!-- Non-shifting Top-Layer Manual Popover Toast -->
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v001';
+const RELEASE = 'v002';
 </script>
 <script>
 'use strict';
@@ -1685,7 +1692,22 @@ const messages = {
     "pz7Title": "WWYD 7: Betaori vs Riichi",
     "pz7Desc": "West declared Riichi. Discard the 100% safe genbutsu East.",
     "pz8Title": "WWYD 8: Ryanpeikou line",
-    "pz8Desc": "Drop 9s to chase high-value Iipeikou/Ryanpeikou shape."
+    "pz8Desc": "Drop 9s to chase high-value Iipeikou/Ryanpeikou shape.",
+    "err_not_your_turn": "Not your turn.",
+    "err_tile_not_in_hand": "Tile not in hand.",
+    "err_riichi_locked": "Locked after Riichi — you must discard the drawn tile.",
+    "err_cannot_riichi": "Cannot declare Riichi right now.",
+    "err_riichi_not_tenpai": "This discard does not stay tenpai — cannot declare Riichi.",
+    "err_no_pending_claims": "No pending call right now.",
+    "err_cannot_tsumo": "Cannot declare Tsumo right now.",
+    "err_cannot_kyuushu": "Cannot declare Nine Terminals right now.",
+    "err_cannot_ankan": "Cannot declare concealed Kan right now.",
+    "err_cannot_kakan": "Cannot declare added Kan right now.",
+    "err_generic": "Action not allowed right now.",
+    "confirmNewHand": "Tap New again to abandon this hand and start fresh.",
+    "confirmResetScores": "Tap Reset again to reset all scores to 25,000.",
+    "pickKan": "Choose Kan",
+    "hostOnlyNext": "Waiting for the room host to start the next hand."
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -1961,7 +1983,22 @@ const messages = {
     "pz7Title": "防守 7：現物棄和 Betaori",
     "pz7Desc": "對家已宣告立直，果斷打出 100% 安全現物東風。",
     "pz8Title": "何切 8：二盃口高目",
-    "pz8Desc": "切 9 條追求一盃口／二盃口高打點進張。"
+    "pz8Desc": "切 9 條追求一盃口／二盃口高打點進張。",
+    "err_not_your_turn": "尚未輪到你的回合。",
+    "err_tile_not_in_hand": "手牌中沒有這張牌。",
+    "err_riichi_locked": "立直後僅能摸切剛摸進的牌。",
+    "err_cannot_riichi": "目前不符合立直條件。",
+    "err_riichi_not_tenpai": "此張無法維持聽牌，不能宣告立直。",
+    "err_no_pending_claims": "目前沒有可回應的鳴牌。",
+    "err_cannot_tsumo": "目前無法自摸和牌。",
+    "err_cannot_kyuushu": "目前不符合九種九牌條件。",
+    "err_cannot_ankan": "目前無法暗槓。",
+    "err_cannot_kakan": "目前無法加槓。",
+    "err_generic": "目前無法執行此動作。",
+    "confirmNewHand": "再按一次「新一局」以放棄本局並重開。",
+    "confirmResetScores": "再按一次「歸零」以將四家點數重設為 25,000。",
+    "pickKan": "選擇槓牌",
+    "hostOnlyNext": "請等待房主開啟下一局。"
   },
   "ja": {
     "name": "日本語",
@@ -2237,7 +2274,22 @@ const messages = {
     "pz7Title": "守備7：現物ベタオリ",
     "pz7Desc": "対面リーチ。安全牌の東を切ります。",
     "pz8Title": "何切る8：二盃口狙い",
-    "pz8Desc": "9sを切って高打点を目指します。"
+    "pz8Desc": "9sを切って高打点を目指します。",
+    "err_not_your_turn": "あなたの手番ではありません。",
+    "err_tile_not_in_hand": "その牌は手牌にありません。",
+    "err_riichi_locked": "リーチ後はツモ切りのみ可能です。",
+    "err_cannot_riichi": "現在はリーチできません。",
+    "err_riichi_not_tenpai": "この牌を切ると聴牌を維持できないためリーチできません。",
+    "err_no_pending_claims": "現在、鳴きの対象がありません。",
+    "err_cannot_tsumo": "現在はツモ和了できません。",
+    "err_cannot_kyuushu": "現在は九種九牌を宣言できません。",
+    "err_cannot_ankan": "現在は暗槓できません。",
+    "err_cannot_kakan": "現在は加槓できません。",
+    "err_generic": "その操作は現在できません。",
+    "confirmNewHand": "もう一度押すと現在の局を終了して新しい局を始めます。",
+    "confirmResetScores": "もう一度押すと全員の点数を25,000点にリセットします。",
+    "pickKan": "槓を選択",
+    "hostOnlyNext": "ホストが次局を開始するのを待っています。"
   }
 };
 
@@ -2270,7 +2322,16 @@ const messages = {
       furitenBadge: "振听", feedbackLink: "反馈问题／建议", moreApps: "查看 TaiOne 的其他应用 ↗",
       ruleAkaDora: "赤宝牌（红 5 万/5 筒/5 条）", ruleKuitan: "食断（副露断么九）",
       ruleHeadBump: "头跳（截胡）", ruleAbortive: "途中流局（九种九牌等）",
-      ruleLength: "战局长度", lenHanchan: "半庄战（东南战）", lenEast: "东风战"
+      ruleLength: "战局长度", lenHanchan: "半庄战（东南战）", lenEast: "东风战",
+      err_not_your_turn: "尚未轮到你的回合。", err_tile_not_in_hand: "手牌中没有这张牌。",
+      err_riichi_locked: "立直后仅能摸切刚摸进的牌。", err_cannot_riichi: "当前不符合立直条件。",
+      err_riichi_not_tenpai: "此张无法维持听牌，不能宣告立直。", err_no_pending_claims: "当前没有可响应的鸣牌。",
+      err_cannot_tsumo: "当前无法自摸和牌。", err_cannot_kyuushu: "当前不符合九种九牌条件。",
+      err_cannot_ankan: "当前无法暗杠。", err_cannot_kakan: "当前无法加杠。",
+      err_generic: "当前无法执行此操作。",
+      confirmNewHand: "再按一次“新一局”以放弃本局并重开。",
+      confirmResetScores: "再按一次“归零”以将四家点数重设为 25,000。",
+      pickKan: "选择杠牌", hostOnlyNext: "请等待房主开启下一局。"
     }),
     "ko": {
       name: "한국어", language: "언어", auto: "자동", help: "도움말", close: "닫기",
@@ -5614,27 +5675,28 @@ if (typeof module !== 'undefined' && module.exports) {
     return st;
   }
 
-  function nextHand(state) {
+  function nextHand(state, extraOpts) {
     const res = state.result;
-    if (!res) return createNewHand({ rules: state.rules, scores: state.scores });
+    const extra = extraOpts || {};
+    if (!res) return createNewHand(Object.assign({ rules: state.rules, scores: state.scores }, extra));
     const nextIdx = res.nextRoundIndex;
     if (state.matchOver) {
-      return createNewHand({
+      return createNewHand(Object.assign({
         rules: state.rules,
         roundIndex: 0,
         initialDealerSeat: state.initialDealerSeat,
         honba: 0,
         riichiSticks: 0
-      });
+      }, extra));
     }
-    return createNewHand({
+    return createNewHand(Object.assign({
       rules: state.rules,
       roundIndex: nextIdx,
       initialDealerSeat: state.initialDealerSeat,
       honba: res.nextHonba,
       riichiSticks: res.nextRiichiSticks,
       scores: state.scores.slice()
-    });
+    }, extra));
   }
 
   const api = {
@@ -6481,7 +6543,12 @@ if (typeof module !== 'undefined' && module.exports) {
   let p2pSeat = 0;
   let p2pConnectedPeers = 0;
   const p2pPeers = new Map(); // host-only: peerId -> { seat, role }
+  const p2pPendingClaims = new Map(); // host-only: seat -> action
+  const localPendingClaims = new Map(); // pass-and-play: seat -> action
   let currentRoundProof = null;
+  let newHandArmedUntil = 0;
+  let resetScoreArmedUntil = 0;
+  let shareSummaryText = '';
 
   function nextReqId() {
     return 'ui_' + (++clientReqSeq) + '_' + Date.now().toString(36);
@@ -6519,6 +6586,13 @@ if (typeof module !== 'undefined' && module.exports) {
       for (const [k, v] of Object.entries(vars)) str = str.replaceAll('{' + k + '}', String(v));
     }
     return str;
+  }
+
+  function errorText(code) {
+    if (!code) return t('err_generic');
+    const key = 'err_' + code;
+    const translated = t(key);
+    return translated === key ? t('err_generic') : translated;
   }
 
   function showToast(msg) {
@@ -6616,12 +6690,14 @@ if (typeof module !== 'undefined' && module.exports) {
   }
 
   function renderModeBadge() {
+    let label = t('modeSolo');
+    if (state && state.puzzleId) label = t('modePuzzle');
+    else if (playMode === 'p2p') label = p2pRole === 'spectator' ? t('modeSpectate') : t('modeP2P');
+    else if (playMode === 'local') label = t('modeLocal');
     const b = $('modeBadge');
-    if (!b) return;
-    if (state && state.puzzleId) b.textContent = t('modePuzzle');
-    else if (playMode === 'p2p') b.textContent = p2pRole === 'spectator' ? t('modeSpectate') : t('modeP2P');
-    else if (playMode === 'local') b.textContent = t('modeLocal');
-    else b.textContent = t('modeSolo');
+    if (b) b.textContent = label;
+    const mb = $('mobileModeTag');
+    if (mb) mb.textContent = label;
   }
 
   function seatDisplayName(seat) {
@@ -6871,6 +6947,9 @@ if (typeof module !== 'undefined' && module.exports) {
     const pl = state.players[viewingSeat];
     const myTurn = state.phase === 'playing' && state.turnPhase === 'discard' && state.currentTurn === viewingSeat && isLocalControlSeat(viewingSeat);
     const selfActions = myTurn ? C.getSelfActions(state, viewingSeat) : [];
+    const rAct = selfActions.find(a => a.type === 'riichi');
+    if (riichiArmed && !rAct) riichiArmed = false;
+    const legalRiichiTypes = (riichiArmed && rAct) ? new Set(rAct.options.map(o => o.tileType)) : null;
     const canEval = evalEnabled && isEvalAllowedForSeat(viewingSeat) && myTurn;
     const evalMap = new Map();
     if (canEval) {
@@ -6906,7 +6985,10 @@ if (typeof module !== 'undefined' && module.exports) {
         }
         if (uid === selectedTileUid) btn.classList.add('selected');
         if (uid === hintedTileUid) btn.classList.add('hinted');
-        if (pl.riichi && drawnUid != null && uid !== drawnUid) btn.classList.add('locked');
+        const riichiLocked = pl.riichi && drawnUid != null && uid !== drawnUid;
+        const riichiDisallowed = legalRiichiTypes != null && !legalRiichiTypes.has(tt);
+        if (riichiLocked || riichiDisallowed) btn.classList.add('locked');
+        if (riichiDisallowed) btn.disabled = true;
 
         btn.innerHTML = tileSvg(uid);
 
@@ -6941,7 +7023,6 @@ if (typeof module !== 'undefined' && module.exports) {
     // Action buttons
     const dBtn = $('discardBtn'); if (dBtn) dBtn.disabled = !myTurn || selectedTileUid == null;
     const tBtn = $('tsumoBtn'); if (tBtn) tBtn.hidden = !selfActions.some(a => a.type === 'tsumo');
-    const rAct = selfActions.find(a => a.type === 'riichi');
     const rBtn = $('riichiBtn');
     if (rBtn) {
       rBtn.hidden = !rAct && !riichiArmed;
@@ -6951,8 +7032,6 @@ if (typeof module !== 'undefined' && module.exports) {
     const kActs = selfActions.filter(a => a.type === 'ankan' || a.type === 'kakan');
     const kBtn = $('kongSelfBtn'); if (kBtn) kBtn.hidden = kActs.length === 0;
     const qBtn = $('kyuushuBtn'); if (qBtn) qBtn.hidden = !selfActions.some(a => a.type === 'kyuushu');
-    const hBtn = $('hintBtn'); if (hBtn) hBtn.disabled = !myTurn;
-    const cBtn = $('clearSelBtn'); if (cBtn) cBtn.disabled = selectedTileUid == null && !riichiArmed;
   }
 
   function renderClaimBar() {
@@ -7322,8 +7401,16 @@ if (typeof module !== 'undefined' && module.exports) {
     if (state.phase !== 'playing' || state.turnPhase !== 'discard' || !isLocalControlSeat(viewingSeat) || state.currentTurn !== viewingSeat) return;
     const pl = state.players[viewingSeat];
     if (pl.riichi && state.lastDrawnUid != null && uid !== state.lastDrawnUid) {
-      showToast(t('y_riichi'));
+      showToast(errorText('riichi_locked'));
       return;
+    }
+    if (riichiArmed) {
+      const rAct = C.getSelfActions(state, viewingSeat).find(a => a.type === 'riichi');
+      const tt = T.tileType(uid);
+      if (!rAct || !rAct.options.some(o => o.tileType === tt)) {
+        showToast(errorText('riichi_not_tenpai'));
+        return;
+      }
     }
     if (selectedTileUid === uid) {
       executeHumanDiscard(uid);
@@ -7350,7 +7437,7 @@ if (typeof module !== 'undefined' && module.exports) {
     const epoch = state.seatEpochs ? (state.seatEpochs[viewingSeat] || 0) : 0;
     const res = C.applyAction(state, { type: 'discard', seat: viewingSeat, uid, riichi: wantRiichi, reqId, controllerEpoch: epoch });
     if (!res.ok) {
-      showToast(res.error);
+      showToast(errorText(res.error));
       return;
     }
     selectedTileUid = null; hintedTileUid = null; riichiArmed = false;
@@ -7361,22 +7448,119 @@ if (typeof module !== 'undefined' && module.exports) {
     afterStateStep();
   }
 
+  function executeSelfAction(actionType, tileType) {
+    if (!state || state.phase !== 'playing' || state.turnPhase !== 'discard' || state.currentTurn !== viewingSeat) return;
+    if (!isLocalControlSeat(viewingSeat)) return;
+    const reqId = nextReqId();
+    const epoch = state.seatEpochs ? (state.seatEpochs[viewingSeat] || 0) : 0;
+    if (playMode === 'p2p' && activeTransport && !activeTransport.isHost) {
+      activeTransport.sendTo(activeTransport.hostPeerId, {
+        type: 'action_self',
+        actionType,
+        seat: viewingSeat,
+        tileType,
+        reqId,
+        controllerEpoch: epoch
+      });
+      return;
+    }
+    const res = C.applyAction(state, { type: actionType, seat: viewingSeat, tileType, reqId, controllerEpoch: epoch });
+    if (!res.ok) {
+      showToast(errorText(res.error));
+      return;
+    }
+    selectedTileUid = null; hintedTileUid = null; riichiArmed = false;
+    const chiBox = $('chiPicker'); if (chiBox) { chiBox.hidden = true; chiBox.innerHTML = ''; }
+    syncScoresSnapshot();
+    afterStateStep();
+  }
+
+  function tryResolveP2PClaims() {
+    if (playMode !== 'p2p' || !activeTransport || !activeTransport.isHost) return;
+    if (!state || state.phase !== 'playing' || state.turnPhase !== 'claim' || !state.pendingClaims) return;
+    const pc = state.pendingClaims;
+    const eligibleSeats = Object.keys(pc.eligible).map(Number);
+    const waitingHuman = eligibleSeats.find(s => isHumanSeat(s) && !p2pPendingClaims.has(s));
+    if (waitingHuman !== undefined) return;
+    const decls = [];
+    for (const s of eligibleSeats) {
+      if (isHumanSeat(s)) {
+        decls.push({ seat: s, action: p2pPendingClaims.get(s) || { type: 'pass' } });
+      } else {
+        const lv = seatLevels[s] || prefs.aiLevel;
+        decls.push({ seat: s, action: AI.chooseClaim(AI.makePublicView(state, s), pc.eligible[s], lv) });
+      }
+    }
+    p2pPendingClaims.clear();
+    const res = C.applyAction(state, { type: 'claim', declarations: decls, reqId: nextReqId() });
+    if (!res.ok || res.duplicate) return;
+    syncScoresSnapshot();
+    afterStateStep();
+  }
+
   function submitHumanClaim(action) {
     if (!state.pendingClaims) return;
     const pc = state.pendingClaims;
+
+    // P2P Guest: send claim decision to room host
+    if (playMode === 'p2p' && activeTransport && !activeTransport.isHost) {
+      const epoch = state.seatEpochs ? (state.seatEpochs[p2pSeat] || 0) : 0;
+      activeTransport.sendTo(activeTransport.hostPeerId, {
+        type: 'action_claim',
+        seat: p2pSeat,
+        action,
+        reqId: nextReqId(),
+        controllerEpoch: epoch
+      });
+      const bar = $('claimBar'); if (bar) bar.hidden = true;
+      const chiBox = $('chiPicker'); if (chiBox) { chiBox.hidden = true; chiBox.innerHTML = ''; }
+      showToast(t('waitingClaim'));
+      return;
+    }
+
+    // P2P Host: record seat 0 claim and resolve once all eligible human peers respond
+    if (playMode === 'p2p' && activeTransport && activeTransport.isHost) {
+      p2pPendingClaims.set(viewingSeat, action);
+      const bar = $('claimBar'); if (bar) bar.hidden = true;
+      const chiBox = $('chiPicker'); if (chiBox) { chiBox.hidden = true; chiBox.innerHTML = ''; }
+      tryResolveP2PClaims();
+      return;
+    }
+
+    // Pass & Play: collect every eligible human seat sequentially behind anti-peek curtain
+    if (playMode === 'local') {
+      localPendingClaims.set(viewingSeat, action);
+      const nextHuman = Object.keys(pc.eligible).map(Number).find(s => isHumanSeat(s) && !localPendingClaims.has(s));
+      if (nextHuman !== undefined) {
+        maybeShowCurtain(nextHuman);
+        renderAll();
+        return;
+      }
+      const decls = [];
+      for (const sStr of Object.keys(pc.eligible)) {
+        const s = Number(sStr);
+        if (isHumanSeat(s)) {
+          decls.push({ seat: s, action: localPendingClaims.get(s) || { type: 'pass' } });
+        } else {
+          const lv = seatLevels[s] || prefs.aiLevel;
+          decls.push({ seat: s, action: AI.chooseClaim(AI.makePublicView(state, s), pc.eligible[s], lv) });
+        }
+      }
+      localPendingClaims.clear();
+      const res = C.applyAction(state, { type: 'claim', declarations: decls, reqId: nextReqId() });
+      if (!res.ok || res.duplicate) return;
+      syncScoresSnapshot();
+      afterStateStep();
+      return;
+    }
+
+    // Solo mode
     const decls = [{ seat: viewingSeat, action }];
-    // Fill AI responses immediately in single/local mode
     for (const sStr of Object.keys(pc.eligible)) {
       const s = Number(sStr);
       if (s === viewingSeat) continue;
-      if (isHumanSeat(s)) {
-        // For multi-human local pass-and-play, keep simple pass for non-active seat unless switched
-        decls.push({ seat: s, action: { type: 'pass' } });
-      } else {
-        const lv = playMode === 'solo' ? prefs.aiLevel : seatLevels[s];
-        const aiAct = AI.chooseClaim(AI.makePublicView(state, s), pc.eligible[s], lv);
-        decls.push({ seat: s, action: aiAct });
-      }
+      const aiAct = AI.chooseClaim(AI.makePublicView(state, s), pc.eligible[s], prefs.aiLevel);
+      decls.push({ seat: s, action: aiAct });
     }
     const res = C.applyAction(state, { type: 'claim', declarations: decls, reqId: nextReqId() });
     if (!res.ok || res.duplicate) return;
@@ -7391,6 +7575,10 @@ if (typeof module !== 'undefined' && module.exports) {
   }
 
   function afterStateStep() {
+    if (state.turnPhase !== 'claim') {
+      localPendingClaims.clear();
+      p2pPendingClaims.clear();
+    }
     if (state.phase === 'ended') {
       cancelPendingTimers();
       syncAllP2PPeers();
@@ -7400,8 +7588,11 @@ if (typeof module !== 'undefined' && module.exports) {
     if (playMode === 'local' && state.turnPhase === 'discard' && isHumanSeat(state.currentTurn)) {
       maybeShowCurtain(state.currentTurn);
     } else if (playMode === 'local' && state.turnPhase === 'claim' && state.pendingClaims) {
-      const humanEligible = Object.keys(state.pendingClaims.eligible).map(Number).find(s => isHumanSeat(s));
-      if (humanEligible !== undefined) viewingSeat = humanEligible;
+      const humanEligible = Object.keys(state.pendingClaims.eligible).map(Number).find(s => isHumanSeat(s) && !localPendingClaims.has(s));
+      if (humanEligible !== undefined) {
+        if (seatTypes.filter(x => x === 'human').length >= 2) maybeShowCurtain(humanEligible);
+        else viewingSeat = humanEligible;
+      }
     }
     syncAllP2PPeers();
     renderAll();
@@ -7486,9 +7677,22 @@ if (typeof module !== 'undefined' && module.exports) {
       if (!ok) { showToast(t('undoDeclined')); return; }
       showToast(t('undoAccepted'));
     }
-    const prev = C.undo(state, playMode === 'solo' ? 2 : 1) || C.undo(state, 1);
+    let steps = 1;
+    if (playMode === 'solo') {
+      // Roll back to the player's most recent discard decision
+      for (let i = state.undoStack.length - 1; i >= 0; i--) {
+        const snap = state.undoStack[i];
+        if (snap && snap.phase === 'playing' && snap.currentTurn === 0 && snap.turnPhase === 'discard') {
+          steps = state.undoStack.length - i;
+          break;
+        }
+      }
+    }
+    const prev = C.undo(state, steps) || C.undo(state, 1);
     if (prev) {
       cancelPendingTimers();
+      localPendingClaims.clear();
+      p2pPendingClaims.clear();
       state = prev;
       selectedTileUid = null; hintedTileUid = null; riichiArmed = false;
       syncScoresSnapshot();
@@ -7511,11 +7715,25 @@ if (typeof module !== 'undefined' && module.exports) {
   }
 
   // ---- Start / Reset / Puzzles ----
+  function dealSraWall() {
+    if (!MP) return null;
+    const proto = MP.runFullProtocol(['p0', 'p1', 'p2', 'p3'], { deckSize: 136, handSize: 13, dealerExtra: false });
+    currentRoundProof = MP.verifyProofBundle(proto.buildProofBundle());
+    return currentRoundProof.ok && currentRoundProof.deckOrder.length === 136 ? currentRoundProof.deckOrder : null;
+  }
+
   function startNewHand(opts) {
     cancelPendingTimers();
+    localPendingClaims.clear();
+    p2pPendingClaims.clear();
     currentRoundProof = null;
     selectedTileUid = null; hintedTileUid = null; riichiArmed = false;
-    state = C.createNewHand(Object.assign({ rules: prefs.rules }, opts || {}));
+    const extra = Object.assign({ rules: prefs.rules }, opts || {});
+    if (playMode === 'p2p' && activeTransport && activeTransport.isHost && !extra.wall) {
+      const sraWall = dealSraWall();
+      if (sraWall) extra.wall = sraWall;
+    }
+    state = C.createNewHand(extra);
     viewingSeat = playMode === 'p2p' ? p2pSeat : 0;
     syncScoresSnapshot();
     syncAllP2PPeers();
@@ -7525,9 +7743,22 @@ if (typeof module !== 'undefined' && module.exports) {
   }
 
   function startNextHand() {
+    if (playMode === 'p2p' && activeTransport && !activeTransport.isHost) {
+      showToast(t('hostOnlyNext'));
+      return;
+    }
     cancelPendingTimers();
+    localPendingClaims.clear();
+    p2pPendingClaims.clear();
     selectedTileUid = null; hintedTileUid = null; riichiArmed = false;
-    state = C.nextHand(state);
+    const extra = {};
+    if (playMode === 'p2p' && activeTransport && activeTransport.isHost) {
+      const sraWall = dealSraWall();
+      if (sraWall) extra.wall = sraWall;
+    } else {
+      currentRoundProof = null;
+    }
+    state = C.nextHand(state, extra);
     viewingSeat = playMode === 'p2p' ? p2pSeat : 0;
     syncScoresSnapshot();
     syncAllP2PPeers();
@@ -7547,18 +7778,40 @@ if (typeof module !== 'undefined' && module.exports) {
   }
 
   // ---- Share + QR SVG ----
-  function buildShareUrl() {
+  function buildShareUrl(includeSeed) {
     const base = /^https?:$/.test(location.protocol) ? (location.origin + location.pathname) : 'https://peterkuo.github.io/riichi-mahjong/';
-    const hash = state.puzzleId
-      ? '#puzzle=' + encodeURIComponent(state.puzzleId)
-      : '#rules=' + encodeURIComponent(C.encodeRules(state.rules));
+    if (state.puzzleId) return base + '#puzzle=' + encodeURIComponent(state.puzzleId);
+    let hash = '#rules=' + encodeURIComponent(C.encodeRules(state.rules));
+    if (includeSeed && state.seed) hash += '&seed=' + encodeURIComponent(String(state.seed));
     return base + hash;
   }
 
-  function openShareDialog() {
-    const url = buildShareUrl();
+  function buildResultSummaryText() {
+    if (!state || state.phase !== 'ended' || !state.result) return '';
+    const res = state.result;
+    const head = '【' + roundTitle() + '】';
+    if (res.type === 'win' && res.winners.length > 0) {
+      const w = res.winners[0];
+      const sc = w.score;
+      const tierTxt = sc.tier ? t('tier_' + sc.tier) : t('hanFu', { han: sc.han, fu: sc.fu });
+      const yakuList = sc.yaku.map(y => t('y_' + y.key)).slice(0, 5);
+      if (sc.aka > 0) yakuList.push(t('akaTag', { n: sc.aka }));
+      if (sc.dora > 0) yakuList.push(t('doraTag', { n: sc.dora }));
+      const who = res.isTsumo
+        ? t('winnerTsumo', { name: seatDisplayName(w.seat), pts: w.gain })
+        : t('winnerRon', { name: seatDisplayName(w.seat), from: seatDisplayName(w.fromSeat), pts: w.gain });
+      return head + who + ' · ' + tierTxt + (yakuList.length ? '｜' + yakuList.join('・') : '');
+    }
+    if (res.type === 'draw') return head + (res.reason === 'nagashiMangan' ? t('drawNagashi') : t('drawGame'));
+    return head + t('abortGame', { reason: t('abort_' + res.reason) });
+  }
+
+  function openShareDialog(opts) {
+    const fromResult = Boolean(opts && opts.fromResult);
+    const url = buildShareUrl(fromResult);
+    shareSummaryText = fromResult ? buildResultSummaryText() : '';
     $('shareUrlInput').value = url;
-    $('shareDesc').textContent = t('shareDesc');
+    $('shareDesc').textContent = shareSummaryText || t('shareDesc');
     const qrBox = $('shareQrBox');
     qrBox.innerHTML = '';
     if (typeof window.QrEncode === 'function') {
@@ -7599,7 +7852,8 @@ if (typeof module !== 'undefined' && module.exports) {
         state: makeSanitizedSnapshotForSeat(state, targetSeat),
         assignedSeat: info.seat,
         role: info.role,
-        seatTypes: seatTypes.slice()
+        seatTypes: seatTypes.slice(),
+        proofOk: Boolean(currentRoundProof && currentRoundProof.ok)
       });
     }
   }
@@ -7658,8 +7912,10 @@ if (typeof module !== 'undefined' && module.exports) {
               C.bumpSeatEpoch(state, assignedSeat);
             }
             if (MP && !currentRoundProof) {
-              const proto = MP.runFullProtocol(['p0', 'p1', 'p2', 'p3'], { deckSize: 136, handSize: 13, dealerExtra: false });
-              currentRoundProof = MP.verifyProofBundle(proto.buildProofBundle());
+              const sraWall = dealSraWall();
+              if (sraWall && state.log.length <= 1) {
+                state = C.createNewHand({ rules: prefs.rules, wall: sraWall, scores: state.scores.slice() });
+              }
               renderMetaBar();
             }
           }
@@ -7677,6 +7933,8 @@ if (typeof module !== 'undefined' && module.exports) {
             cancelPendingTimers();
             seatTypes[pInfo.seat] = 'ai';
             C.bumpSeatEpoch(state, pInfo.seat);
+            p2pPendingClaims.delete(pInfo.seat);
+            tryResolveP2PClaims();
             syncAllP2PPeers();
             renderAll();
             scheduleAITurn();
@@ -7692,6 +7950,7 @@ if (typeof module !== 'undefined' && module.exports) {
           }
           cancelPendingTimers();
           state = msg.state;
+          currentRoundProof = msg.proofOk ? { ok: true } : null;
           if (Array.isArray(msg.seatTypes) && msg.seatTypes.length === 4) seatTypes = msg.seatTypes.slice();
           if (msg.role === 'spectator' || msg.assignedSeat === -1) {
             p2pRole = 'spectator';
@@ -7714,6 +7973,30 @@ if (typeof module !== 'undefined' && module.exports) {
             riichi: msg.riichi,
             reqId: msg.reqId,
             seq: msg.seq,
+            controllerEpoch: msg.controllerEpoch
+          });
+          if (res.ok && !res.duplicate) {
+            syncScoresSnapshot();
+            afterStateStep();
+          } else if (!res.ok && !res.ignored) {
+            syncAllP2PPeers();
+          }
+        } else if (msg.type === 'action_claim') {
+          if (!isHost || !fromPeer || !state || state.turnPhase !== 'claim' || !state.pendingClaims) return;
+          const pInfo = p2pPeers.get(fromPeer);
+          if (!pInfo || pInfo.role !== 'player' || pInfo.seat !== msg.seat) return;
+          p2pPendingClaims.set(msg.seat, msg.action || { type: 'pass' });
+          tryResolveP2PClaims();
+        } else if (msg.type === 'action_self') {
+          if (!isHost || !fromPeer || !state) return;
+          const pInfo = p2pPeers.get(fromPeer);
+          if (!pInfo || pInfo.role !== 'player' || pInfo.seat !== msg.seat) return;
+          if (!['tsumo', 'kyuushu', 'ankan', 'kakan'].includes(msg.actionType)) return;
+          const res = C.applyAction(state, {
+            type: msg.actionType,
+            seat: msg.seat,
+            tileType: msg.tileType,
+            reqId: msg.reqId,
             controllerEpoch: msg.controllerEpoch
           });
           if (res.ok && !res.duplicate) {
@@ -7819,13 +8102,23 @@ if (typeof module !== 'undefined' && module.exports) {
       $(id)?.addEventListener('change', e => { prefs.showIndex = e.target.checked; applyThemeAndIndex(); writeStorageSafe(); renderAll(); });
     });
 
-    $('shareBtn')?.addEventListener('click', openShareDialog);
-    $('resultShareBtn')?.addEventListener('click', openShareDialog);
+    $('shareBtn')?.addEventListener('click', () => openShareDialog({ fromResult: false }));
+    $('resultShareBtn')?.addEventListener('click', () => openShareDialog({ fromResult: true }));
     $('help')?.addEventListener('click', () => $('helpDialog').showModal());
     $('modeBtn')?.addEventListener('click', () => { syncModeDialogUI(); $('modeDialog').showModal(); });
     $('mModeBtn')?.addEventListener('click', () => { syncModeDialogUI(); $('modeDialog').showModal(); });
-    $('newRoundBtn')?.addEventListener('click', () => startNewHand({ rules: prefs.rules }));
-    $('mNewBtn')?.addEventListener('click', () => startNewHand({ rules: prefs.rules }));
+    const handleNewRound = () => {
+      const now = Date.now();
+      if (state && state.phase === 'playing' && state.log.length > 1 && now > newHandArmedUntil) {
+        newHandArmedUntil = now + 3500;
+        showToast(t('confirmNewHand'));
+        return;
+      }
+      newHandArmedUntil = 0;
+      startNewHand({ rules: prefs.rules });
+    };
+    $('newRoundBtn')?.addEventListener('click', handleNewRound);
+    $('mNewBtn')?.addEventListener('click', handleNewRound);
     $('resultNextBtn')?.addEventListener('click', startNextHand);
     $('resultReplayBtn')?.addEventListener('click', () => { $('roundResult').hidden = true; setSideTab('record'); if (window.innerWidth <= 959) setMobileTab('record'); });
 
@@ -7852,37 +8145,60 @@ if (typeof module !== 'undefined' && module.exports) {
       if (selectedTileUid == null) { showToast(t('selectFirst')); return; }
       executeHumanDiscard(selectedTileUid);
     });
-    $('tsumoBtn')?.addEventListener('click', () => {
-      const res = C.declareTsumo(state, viewingSeat);
-      if (res.ok) { syncScoresSnapshot(); afterStateStep(); }
-    });
+    $('tsumoBtn')?.addEventListener('click', () => executeSelfAction('tsumo'));
     $('riichiBtn')?.addEventListener('click', () => {
       riichiArmed = !riichiArmed;
+      if (riichiArmed && selectedTileUid != null) {
+        const rAct = C.getSelfActions(state, viewingSeat).find(a => a.type === 'riichi');
+        const tt = T.tileType(selectedTileUid);
+        if (!rAct || !rAct.options.some(o => o.tileType === tt)) selectedTileUid = null;
+      }
       renderSelfZone();
     });
-    $('kyuushuBtn')?.addEventListener('click', () => {
-      const res = C.declareKyuushu(state, viewingSeat);
-      if (res.ok) { syncScoresSnapshot(); afterStateStep(); }
-    });
+    $('kyuushuBtn')?.addEventListener('click', () => executeSelfAction('kyuushu'));
     $('kongSelfBtn')?.addEventListener('click', () => {
       const acts = C.getSelfActions(state, viewingSeat).filter(a => a.type === 'ankan' || a.type === 'kakan');
       if (acts.length === 0) return;
-      const act = acts[0];
-      const res = act.type === 'ankan' ? C.declareAnkan(state, viewingSeat, act.tileType) : C.declareKakan(state, viewingSeat, act.tileType);
-      if (res.ok) { syncScoresSnapshot(); afterStateStep(); }
+      if (acts.length === 1) {
+        executeSelfAction(acts[0].type, acts[0].tileType);
+        return;
+      }
+      const chiBox = $('chiPicker');
+      if (!chiBox) { executeSelfAction(acts[0].type, acts[0].tileType); return; }
+      chiBox.hidden = false;
+      chiBox.innerHTML = '';
+      for (const act of acts) {
+        const opt = document.createElement('button');
+        opt.type = 'button';
+        opt.className = 'chi-opt-btn';
+        const s = document.createElement('span');
+        s.className = 'mj-tile-sm';
+        s.innerHTML = T.renderTileSvg(act.tileType, { isType: true, showIndex: prefs.showIndex });
+        const lbl = document.createElement('span');
+        lbl.textContent = shortTileLabel(act.tileType, false);
+        opt.append(s, lbl);
+        opt.onclick = () => executeSelfAction(act.type, act.tileType);
+        chiBox.append(opt);
+      }
     });
-    $('hintBtn')?.addEventListener('click', () => {
-      const ev = AI.evaluateDiscards(AI.makePublicView(state, viewingSeat), 6);
-      if (ev.candidates.length === 0) { showToast(t('noHint')); return; }
-      hintedTileUid = ev.candidates[0].sampleUid;
-      selectedTileUid = hintedTileUid;
-      showToast(shortTileLabel(ev.candidates[0].tileType, T.isAkaDora(hintedTileUid, state.rules.akaDora)));
-      renderAll();
+    $('playerHand')?.addEventListener('click', e => {
+      if (!e.target.closest('.tile-btn') && (selectedTileUid != null || riichiArmed)) {
+        selectedTileUid = null;
+        riichiArmed = false;
+        renderAll();
+      }
     });
-    $('clearSelBtn')?.addEventListener('click', () => { selectedTileUid = null; riichiArmed = false; renderAll(); });
 
     $('resetScoreBtn')?.addEventListener('click', () => {
       const sp = state.rules.startPts;
+      const changed = state.scores.some(v => v !== sp);
+      const now = Date.now();
+      if (changed && now > resetScoreArmedUntil) {
+        resetScoreArmedUntil = now + 3500;
+        showToast(t('confirmResetScores'));
+        return;
+      }
+      resetScoreArmedUntil = 0;
       prefs.scoresSolo = [sp, sp, sp, sp];
       prefs.scoresMulti = [sp, sp, sp, sp];
       state.scores = [sp, sp, sp, sp];
@@ -7918,14 +8234,29 @@ if (typeof module !== 'undefined' && module.exports) {
       scheduleAITurn();
     });
 
-    $('shareCopyLinkBtn')?.addEventListener('click', () => copyText($('shareUrlInput').value));
+    $('shareCopyLinkBtn')?.addEventListener('click', () => {
+      const url = $('shareUrlInput').value;
+      copyText(shareSummaryText ? (shareSummaryText + '\n' + url) : url);
+    });
     $('shareCopyRecordBtn')?.addEventListener('click', () => copyText(C.exportRecordText(state)));
     $('shareNativeBtn')?.addEventListener('click', () => {
-      if (navigator.share) navigator.share({ title: t('appTitle'), url: $('shareUrlInput').value }).catch(() => {});
+      if (navigator.share) {
+        const payload = { title: t('appTitle'), url: $('shareUrlInput').value };
+        if (shareSummaryText) payload.text = shareSummaryText;
+        navigator.share(payload).catch(() => {});
+      }
     });
 
     document.querySelectorAll('#modeSegRow .seg-btn').forEach(btn => {
-      btn.addEventListener('click', () => { playMode = btn.dataset.mode; syncModeDialogUI(); });
+      btn.addEventListener('click', () => {
+        if (btn.dataset.mode === 'puzzle') {
+          $('modeDialog')?.close();
+          openPuzzleDialog();
+          return;
+        }
+        playMode = btn.dataset.mode;
+        syncModeDialogUI();
+      });
     });
     document.querySelectorAll('#presetSegRow .seg-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -8008,13 +8339,19 @@ if (typeof module !== 'undefined' && module.exports) {
     applyThemeAndIndex();
     bindEvents();
 
-    // Parse URL hash deep links (#rules=... / #puzzle=...)
+    // Parse URL hash deep links (#rules=... / #puzzle=... / #seed=...)
     const hash = location.hash.replace(/^#/, '');
     const params = new URLSearchParams(hash);
     if (params.get('rules')) prefs.rules = C.decodeRules(params.get('rules'));
     const pzId = params.get('puzzle');
+    const seedParam = params.get('seed');
+    const seed = seedParam != null && /^\d+$/.test(seedParam) ? Number(seedParam) : undefined;
     if (pzId) state = C.createPuzzleState(pzId, prefs.rules);
-    else state = C.createNewHand({ rules: prefs.rules });
+    else {
+      const initOpts = { rules: prefs.rules, scores: prefs.scoresSolo.slice() };
+      if (seed !== undefined) initOpts.seed = seed;
+      state = C.createNewHand(initOpts);
+    }
 
     applyLanguage();
     scheduleAITurn();

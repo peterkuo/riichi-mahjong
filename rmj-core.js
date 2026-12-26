@@ -1862,27 +1862,28 @@
     return st;
   }
 
-  function nextHand(state) {
+  function nextHand(state, extraOpts) {
     const res = state.result;
-    if (!res) return createNewHand({ rules: state.rules, scores: state.scores });
+    const extra = extraOpts || {};
+    if (!res) return createNewHand(Object.assign({ rules: state.rules, scores: state.scores }, extra));
     const nextIdx = res.nextRoundIndex;
     if (state.matchOver) {
-      return createNewHand({
+      return createNewHand(Object.assign({
         rules: state.rules,
         roundIndex: 0,
         initialDealerSeat: state.initialDealerSeat,
         honba: 0,
         riichiSticks: 0
-      });
+      }, extra));
     }
-    return createNewHand({
+    return createNewHand(Object.assign({
       rules: state.rules,
       roundIndex: nextIdx,
       initialDealerSeat: state.initialDealerSeat,
       honba: res.nextHonba,
       riichiSticks: res.nextRiichiSticks,
       scores: state.scores.slice()
-    });
+    }, extra));
   }
 
   const api = {

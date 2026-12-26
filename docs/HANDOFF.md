@@ -15,7 +15,7 @@
 - `rmj-ai.js`：視野隔離 `makePublicView`、精確 13 張向聽（標準＋七對＋國士）、進張數、現物/筋/壁 Betaori 風險評估、L1–L6 AI 與 `◎ 評估`
 - `app.js` / `style.css` / `index.html` / `locales.js`：18 語系（含 `ja` 完整與 `ar` RTL）、4 套護眼桌布、兩段式點選防誤觸、橫置立直宣言牌、振聽徽章、手機雙排手牌
 - 本機儲存鍵：`riichi-mahjong:state:v1`（`schemaVersion: 1`）
-- 版號：`v001`（`version.js`）
+- 版號：`v002`（`version.js`）
 - `sw.js` 離線快取所有本機資源（不含 `history/`）
 
 ## 單檔離線版產生與驗收、授權和素材來源
@@ -61,6 +61,11 @@ gh api -X POST repos/peterkuo/riichi-mahjong/pages -f "source[branch]=main" -f "
     7. `p2p-net.js`：`ws.onclose` 立即 `clearInterval(this.heartbeatTimer)` 防止心跳計時器洩漏。
   - 驗證結果：`tools/state-test.mjs` → `PASS: [riichi-mahjong] 1000 games, 0 errors`；`tools/offline.mjs` 重建；`verify.mjs` 16/16；`stability-lint` 0 error / 0 warn；`test-properties.mjs`、`test-mutation.mjs`（12/12 KILLED）、`test-crypto-p2p.mjs`、`test-e2e-edge.mjs`（4 分頁 P2P SRA-136 隱私驗證）全數 PASS。
   - `[KNOWN_BUGS_CANDIDATE]` [資訊隔離殘缺] `sanitizeStateForPlayer` 僅遮蔽玩家 `hand[]` 卻漏清根層級 `seed`/`lastDrawnUid`、`deadWall.supplement`/`rinshan`、暗槓 `tile`/`uids` 與 `pendingClaims.eligible`（含未宣告榮和役種），且誤清不存在的 `p.lastDrawnUid` -> 必將快照過濾收斂為核心引擎單一函式 `sanitizeStateForPlayer(state, seat)`，並於 `state-test.mjs` 以實際過濾結果對照機密欄位清單逐欄斷言。
+- 2026-12-26 依 `docs/REVIEW.md` 完成 `v002` Top 3 與關鍵 Bug 修繕：
+  1. **P2P 鳴牌／自摸／開槓與真 SRA 牌牆接線**：補齊 `action_claim`（房主彙整多真人與 AI 搶牌仲裁、斷線自動 AI 補位解除卡頓）與 `action_self`（`tsumo`/`kyuushu`/`ankan`/`kakan`）雙向同步；房主開局／下一局實際採用 `MP.runFullProtocol` 驗證後的 136 張 `deckOrder` 發牌並向客端同步驗證徽章。
+  2. **操作邏輯、防呆與 Pass & Play 防窺**：修正單機 `onUndo()` 精準退回人類上一次出牌前；`riichiArmed` 預備立直時鎖定並變暗所有不可維持聽牌之手牌，全面改用 18 語系錯誤提示（消滅 `riichi_not_tenpai` 英文代碼）；`Pass & Play` 進入鳴牌詢問前強制觸發 `#passCurtain` 並支援多真人依序表態；`#kongSelfBtn` 多組可槓時顯示選擇器；`boot()` 讀回本機保存點數並支援 `#seed=` 重現牌局；`↺ New` 與 `Reset` 補齊雙擊防誤觸確認（R099）。
+  3. **介面收斂、6 張一排牌河與傳播升級**：移除冗餘 `#clearSelBtn` / `#hintBtn`，手機版隱藏重複 `.pane-side .side-toolbar`、顯示模式標籤並將 `#discardBtn` 設為 `flex: 2` 且高度 `44px` 主焦點（R100）；四家 `.river` 改為固定 6 張一排網格；`#modeSegRow` 新增 WWYD 直達入口；`#resultShareBtn` 帶出役種戰報摘要與 `#seed=` 深連結。
+  4. **驗證結果**：`tools/offline.mjs` 重建 `v002`、`verify.mjs`（16/16）、`stability-lint`（0 error / 0 warn）、`test-properties.mjs`、`test-crypto-p2p.mjs`、`test-e2e-edge.mjs`（0 errors）、`stability-smoke.mjs`（5/5 gates）全數 PASS。
 - 實機待測項目：iPhone Safari / Android Chrome 真機加入主畫面、雙指縮放與長局舒適度、跨網路真實 WebRTC 連線（PeerJS 雲端信令）。
 
 ## 已知限制與下一步

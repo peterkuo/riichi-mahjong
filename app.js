@@ -99,7 +99,12 @@
   let p2pSeat = 0;
   let p2pConnectedPeers = 0;
   const p2pPeers = new Map(); // host-only: peerId -> { seat, role }
+  const p2pPendingClaims = new Map(); // host-only: seat -> action
+  const localPendingClaims = new Map(); // pass-and-play: seat -> action
   let currentRoundProof = null;
+  let newHandArmedUntil = 0;
+  let resetScoreArmedUntil = 0;
+  let shareSummaryText = '';
 
   function nextReqId() {
     return 'ui_' + (++clientReqSeq) + '_' + Date.now().toString(36);
@@ -137,6 +142,13 @@
       for (const [k, v] of Object.entries(vars)) str = str.replaceAll('{' + k + '}', String(v));
     }
     return str;
+  }
+
+  function errorText(code) {
+    if (!code) return t('err_generic');
+    const key = 'err_' + code;
+    const translated = t(key);
+    return translated === key ? t('err_generic') : translated;
   }
 
   function showToast(msg) {
@@ -234,12 +246,14 @@
   }
 
   function renderModeBadge() {
+    let label = t('modeSolo');
+    if (state && state.puzzleId) label = t('modePuzzle');
+    else if (playMode === 'p2p') label = p2pRole === 'spectator' ? t('modeSpectate') : t('modeP2P');
+    else if (playMode === 'local') label = t('modeLocal');
     const b = $('modeBadge');
-    if (!b) return;
-    if (state && state.puzzleId) b.textContent = t('modePuzzle');
-    else if (playMode === 'p2p') b.textContent = p2pRole === 'spectator' ? t('modeSpectate') : t('modeP2P');
-    else if (playMode === 'local') b.textContent = t('modeLocal');
-    else b.textContent = t('modeSolo');
+    if (b) b.textContent = label;
+    const mb = $('mobileModeTag');
+    if (mb) mb.textContent = label;
   }
 
   function seatDisplayName(seat) {
@@ -489,6 +503,9 @@
     const pl = state.players[viewingSeat];
     const myTurn = state.phase === 'playing' && state.turnPhase === 'discard' && state.currentTurn === viewingSeat && isLocalControlSeat(viewingSeat);
     const selfActions = myTurn ? C.getSelfActions(state, viewingSeat) : [];
+    const rAct = selfActions.find(a => a.type === 'riichi');
+    if (riichiArmed && !rAct) riichiArmed = false;
+    const legalRiichiTypes = (riichiArmed && rAct) ? new Set(rAct.options.map(o => o.tileType)) : null;
     const canEval = evalEnabled && isEvalAllowedForSeat(viewingSeat) && myTurn;
     const evalMap = new Map();
     if (canEval) {
@@ -524,7 +541,10 @@
         }
         if (uid === selectedTileUid) btn.classList.add('selected');
         if (uid === hintedTileUid) btn.classList.add('hinted');
-        if (pl.riichi && drawnUid != null && uid !== drawnUid) btn.classList.add('locked');
+        const riichiLocked = pl.riichi && drawnUid != null && uid !== drawnUid;
+        const riichiDisallowed = legalRiichiTypes != null && !legalRiichiTypes.has(tt);
+        if (riichiLocked || riichiDisallowed) btn.classList.add('locked');
+        if (riichiDisallowed) btn.disabled = true;
 
         btn.innerHTML = tileSvg(uid);
 
@@ -559,7 +579,6 @@
     // Action buttons
     const dBtn = $('discardBtn'); if (dBtn) dBtn.disabled = !myTurn || selectedTileUid == null;
     const tBtn = $('tsumoBtn'); if (tBtn) tBtn.hidden = !selfActions.some(a => a.type === 'tsumo');
-    const rAct = selfActions.find(a => a.type === 'riichi');
     const rBtn = $('riichiBtn');
     if (rBtn) {
       rBtn.hidden = !rAct && !riichiArmed;
@@ -569,8 +588,6 @@
     const kActs = selfActions.filter(a => a.type === 'ankan' || a.type === 'kakan');
     const kBtn = $('kongSelfBtn'); if (kBtn) kBtn.hidden = kActs.length === 0;
     const qBtn = $('kyuushuBtn'); if (qBtn) qBtn.hidden = !selfActions.some(a => a.type === 'kyuushu');
-    const hBtn = $('hintBtn'); if (hBtn) hBtn.disabled = !myTurn;
-    const cBtn = $('clearSelBtn'); if (cBtn) cBtn.disabled = selectedTileUid == null && !riichiArmed;
   }
 
   function renderClaimBar() {
@@ -940,8 +957,16 @@
     if (state.phase !== 'playing' || state.turnPhase !== 'discard' || !isLocalControlSeat(viewingSeat) || state.currentTurn !== viewingSeat) return;
     const pl = state.players[viewingSeat];
     if (pl.riichi && state.lastDrawnUid != null && uid !== state.lastDrawnUid) {
-      showToast(t('y_riichi'));
+      showToast(errorText('riichi_locked'));
       return;
+    }
+    if (riichiArmed) {
+      const rAct = C.getSelfActions(state, viewingSeat).find(a => a.type === 'riichi');
+      const tt = T.tileType(uid);
+      if (!rAct || !rAct.options.some(o => o.tileType === tt)) {
+        showToast(errorText('riichi_not_tenpai'));
+        return;
+      }
     }
     if (selectedTileUid === uid) {
       executeHumanDiscard(uid);
@@ -968,7 +993,7 @@
     const epoch = state.seatEpochs ? (state.seatEpochs[viewingSeat] || 0) : 0;
     const res = C.applyAction(state, { type: 'discard', seat: viewingSeat, uid, riichi: wantRiichi, reqId, controllerEpoch: epoch });
     if (!res.ok) {
-      showToast(res.error);
+      showToast(errorText(res.error));
       return;
     }
     selectedTileUid = null; hintedTileUid = null; riichiArmed = false;
@@ -979,22 +1004,119 @@
     afterStateStep();
   }
 
+  function executeSelfAction(actionType, tileType) {
+    if (!state || state.phase !== 'playing' || state.turnPhase !== 'discard' || state.currentTurn !== viewingSeat) return;
+    if (!isLocalControlSeat(viewingSeat)) return;
+    const reqId = nextReqId();
+    const epoch = state.seatEpochs ? (state.seatEpochs[viewingSeat] || 0) : 0;
+    if (playMode === 'p2p' && activeTransport && !activeTransport.isHost) {
+      activeTransport.sendTo(activeTransport.hostPeerId, {
+        type: 'action_self',
+        actionType,
+        seat: viewingSeat,
+        tileType,
+        reqId,
+        controllerEpoch: epoch
+      });
+      return;
+    }
+    const res = C.applyAction(state, { type: actionType, seat: viewingSeat, tileType, reqId, controllerEpoch: epoch });
+    if (!res.ok) {
+      showToast(errorText(res.error));
+      return;
+    }
+    selectedTileUid = null; hintedTileUid = null; riichiArmed = false;
+    const chiBox = $('chiPicker'); if (chiBox) { chiBox.hidden = true; chiBox.innerHTML = ''; }
+    syncScoresSnapshot();
+    afterStateStep();
+  }
+
+  function tryResolveP2PClaims() {
+    if (playMode !== 'p2p' || !activeTransport || !activeTransport.isHost) return;
+    if (!state || state.phase !== 'playing' || state.turnPhase !== 'claim' || !state.pendingClaims) return;
+    const pc = state.pendingClaims;
+    const eligibleSeats = Object.keys(pc.eligible).map(Number);
+    const waitingHuman = eligibleSeats.find(s => isHumanSeat(s) && !p2pPendingClaims.has(s));
+    if (waitingHuman !== undefined) return;
+    const decls = [];
+    for (const s of eligibleSeats) {
+      if (isHumanSeat(s)) {
+        decls.push({ seat: s, action: p2pPendingClaims.get(s) || { type: 'pass' } });
+      } else {
+        const lv = seatLevels[s] || prefs.aiLevel;
+        decls.push({ seat: s, action: AI.chooseClaim(AI.makePublicView(state, s), pc.eligible[s], lv) });
+      }
+    }
+    p2pPendingClaims.clear();
+    const res = C.applyAction(state, { type: 'claim', declarations: decls, reqId: nextReqId() });
+    if (!res.ok || res.duplicate) return;
+    syncScoresSnapshot();
+    afterStateStep();
+  }
+
   function submitHumanClaim(action) {
     if (!state.pendingClaims) return;
     const pc = state.pendingClaims;
+
+    // P2P Guest: send claim decision to room host
+    if (playMode === 'p2p' && activeTransport && !activeTransport.isHost) {
+      const epoch = state.seatEpochs ? (state.seatEpochs[p2pSeat] || 0) : 0;
+      activeTransport.sendTo(activeTransport.hostPeerId, {
+        type: 'action_claim',
+        seat: p2pSeat,
+        action,
+        reqId: nextReqId(),
+        controllerEpoch: epoch
+      });
+      const bar = $('claimBar'); if (bar) bar.hidden = true;
+      const chiBox = $('chiPicker'); if (chiBox) { chiBox.hidden = true; chiBox.innerHTML = ''; }
+      showToast(t('waitingClaim'));
+      return;
+    }
+
+    // P2P Host: record seat 0 claim and resolve once all eligible human peers respond
+    if (playMode === 'p2p' && activeTransport && activeTransport.isHost) {
+      p2pPendingClaims.set(viewingSeat, action);
+      const bar = $('claimBar'); if (bar) bar.hidden = true;
+      const chiBox = $('chiPicker'); if (chiBox) { chiBox.hidden = true; chiBox.innerHTML = ''; }
+      tryResolveP2PClaims();
+      return;
+    }
+
+    // Pass & Play: collect every eligible human seat sequentially behind anti-peek curtain
+    if (playMode === 'local') {
+      localPendingClaims.set(viewingSeat, action);
+      const nextHuman = Object.keys(pc.eligible).map(Number).find(s => isHumanSeat(s) && !localPendingClaims.has(s));
+      if (nextHuman !== undefined) {
+        maybeShowCurtain(nextHuman);
+        renderAll();
+        return;
+      }
+      const decls = [];
+      for (const sStr of Object.keys(pc.eligible)) {
+        const s = Number(sStr);
+        if (isHumanSeat(s)) {
+          decls.push({ seat: s, action: localPendingClaims.get(s) || { type: 'pass' } });
+        } else {
+          const lv = seatLevels[s] || prefs.aiLevel;
+          decls.push({ seat: s, action: AI.chooseClaim(AI.makePublicView(state, s), pc.eligible[s], lv) });
+        }
+      }
+      localPendingClaims.clear();
+      const res = C.applyAction(state, { type: 'claim', declarations: decls, reqId: nextReqId() });
+      if (!res.ok || res.duplicate) return;
+      syncScoresSnapshot();
+      afterStateStep();
+      return;
+    }
+
+    // Solo mode
     const decls = [{ seat: viewingSeat, action }];
-    // Fill AI responses immediately in single/local mode
     for (const sStr of Object.keys(pc.eligible)) {
       const s = Number(sStr);
       if (s === viewingSeat) continue;
-      if (isHumanSeat(s)) {
-        // For multi-human local pass-and-play, keep simple pass for non-active seat unless switched
-        decls.push({ seat: s, action: { type: 'pass' } });
-      } else {
-        const lv = playMode === 'solo' ? prefs.aiLevel : seatLevels[s];
-        const aiAct = AI.chooseClaim(AI.makePublicView(state, s), pc.eligible[s], lv);
-        decls.push({ seat: s, action: aiAct });
-      }
+      const aiAct = AI.chooseClaim(AI.makePublicView(state, s), pc.eligible[s], prefs.aiLevel);
+      decls.push({ seat: s, action: aiAct });
     }
     const res = C.applyAction(state, { type: 'claim', declarations: decls, reqId: nextReqId() });
     if (!res.ok || res.duplicate) return;
@@ -1009,6 +1131,10 @@
   }
 
   function afterStateStep() {
+    if (state.turnPhase !== 'claim') {
+      localPendingClaims.clear();
+      p2pPendingClaims.clear();
+    }
     if (state.phase === 'ended') {
       cancelPendingTimers();
       syncAllP2PPeers();
@@ -1018,8 +1144,11 @@
     if (playMode === 'local' && state.turnPhase === 'discard' && isHumanSeat(state.currentTurn)) {
       maybeShowCurtain(state.currentTurn);
     } else if (playMode === 'local' && state.turnPhase === 'claim' && state.pendingClaims) {
-      const humanEligible = Object.keys(state.pendingClaims.eligible).map(Number).find(s => isHumanSeat(s));
-      if (humanEligible !== undefined) viewingSeat = humanEligible;
+      const humanEligible = Object.keys(state.pendingClaims.eligible).map(Number).find(s => isHumanSeat(s) && !localPendingClaims.has(s));
+      if (humanEligible !== undefined) {
+        if (seatTypes.filter(x => x === 'human').length >= 2) maybeShowCurtain(humanEligible);
+        else viewingSeat = humanEligible;
+      }
     }
     syncAllP2PPeers();
     renderAll();
@@ -1104,9 +1233,22 @@
       if (!ok) { showToast(t('undoDeclined')); return; }
       showToast(t('undoAccepted'));
     }
-    const prev = C.undo(state, playMode === 'solo' ? 2 : 1) || C.undo(state, 1);
+    let steps = 1;
+    if (playMode === 'solo') {
+      // Roll back to the player's most recent discard decision
+      for (let i = state.undoStack.length - 1; i >= 0; i--) {
+        const snap = state.undoStack[i];
+        if (snap && snap.phase === 'playing' && snap.currentTurn === 0 && snap.turnPhase === 'discard') {
+          steps = state.undoStack.length - i;
+          break;
+        }
+      }
+    }
+    const prev = C.undo(state, steps) || C.undo(state, 1);
     if (prev) {
       cancelPendingTimers();
+      localPendingClaims.clear();
+      p2pPendingClaims.clear();
       state = prev;
       selectedTileUid = null; hintedTileUid = null; riichiArmed = false;
       syncScoresSnapshot();
@@ -1129,11 +1271,25 @@
   }
 
   // ---- Start / Reset / Puzzles ----
+  function dealSraWall() {
+    if (!MP) return null;
+    const proto = MP.runFullProtocol(['p0', 'p1', 'p2', 'p3'], { deckSize: 136, handSize: 13, dealerExtra: false });
+    currentRoundProof = MP.verifyProofBundle(proto.buildProofBundle());
+    return currentRoundProof.ok && currentRoundProof.deckOrder.length === 136 ? currentRoundProof.deckOrder : null;
+  }
+
   function startNewHand(opts) {
     cancelPendingTimers();
+    localPendingClaims.clear();
+    p2pPendingClaims.clear();
     currentRoundProof = null;
     selectedTileUid = null; hintedTileUid = null; riichiArmed = false;
-    state = C.createNewHand(Object.assign({ rules: prefs.rules }, opts || {}));
+    const extra = Object.assign({ rules: prefs.rules }, opts || {});
+    if (playMode === 'p2p' && activeTransport && activeTransport.isHost && !extra.wall) {
+      const sraWall = dealSraWall();
+      if (sraWall) extra.wall = sraWall;
+    }
+    state = C.createNewHand(extra);
     viewingSeat = playMode === 'p2p' ? p2pSeat : 0;
     syncScoresSnapshot();
     syncAllP2PPeers();
@@ -1143,9 +1299,22 @@
   }
 
   function startNextHand() {
+    if (playMode === 'p2p' && activeTransport && !activeTransport.isHost) {
+      showToast(t('hostOnlyNext'));
+      return;
+    }
     cancelPendingTimers();
+    localPendingClaims.clear();
+    p2pPendingClaims.clear();
     selectedTileUid = null; hintedTileUid = null; riichiArmed = false;
-    state = C.nextHand(state);
+    const extra = {};
+    if (playMode === 'p2p' && activeTransport && activeTransport.isHost) {
+      const sraWall = dealSraWall();
+      if (sraWall) extra.wall = sraWall;
+    } else {
+      currentRoundProof = null;
+    }
+    state = C.nextHand(state, extra);
     viewingSeat = playMode === 'p2p' ? p2pSeat : 0;
     syncScoresSnapshot();
     syncAllP2PPeers();
@@ -1165,18 +1334,40 @@
   }
 
   // ---- Share + QR SVG ----
-  function buildShareUrl() {
+  function buildShareUrl(includeSeed) {
     const base = /^https?:$/.test(location.protocol) ? (location.origin + location.pathname) : 'https://peterkuo.github.io/riichi-mahjong/';
-    const hash = state.puzzleId
-      ? '#puzzle=' + encodeURIComponent(state.puzzleId)
-      : '#rules=' + encodeURIComponent(C.encodeRules(state.rules));
+    if (state.puzzleId) return base + '#puzzle=' + encodeURIComponent(state.puzzleId);
+    let hash = '#rules=' + encodeURIComponent(C.encodeRules(state.rules));
+    if (includeSeed && state.seed) hash += '&seed=' + encodeURIComponent(String(state.seed));
     return base + hash;
   }
 
-  function openShareDialog() {
-    const url = buildShareUrl();
+  function buildResultSummaryText() {
+    if (!state || state.phase !== 'ended' || !state.result) return '';
+    const res = state.result;
+    const head = '【' + roundTitle() + '】';
+    if (res.type === 'win' && res.winners.length > 0) {
+      const w = res.winners[0];
+      const sc = w.score;
+      const tierTxt = sc.tier ? t('tier_' + sc.tier) : t('hanFu', { han: sc.han, fu: sc.fu });
+      const yakuList = sc.yaku.map(y => t('y_' + y.key)).slice(0, 5);
+      if (sc.aka > 0) yakuList.push(t('akaTag', { n: sc.aka }));
+      if (sc.dora > 0) yakuList.push(t('doraTag', { n: sc.dora }));
+      const who = res.isTsumo
+        ? t('winnerTsumo', { name: seatDisplayName(w.seat), pts: w.gain })
+        : t('winnerRon', { name: seatDisplayName(w.seat), from: seatDisplayName(w.fromSeat), pts: w.gain });
+      return head + who + ' · ' + tierTxt + (yakuList.length ? '｜' + yakuList.join('・') : '');
+    }
+    if (res.type === 'draw') return head + (res.reason === 'nagashiMangan' ? t('drawNagashi') : t('drawGame'));
+    return head + t('abortGame', { reason: t('abort_' + res.reason) });
+  }
+
+  function openShareDialog(opts) {
+    const fromResult = Boolean(opts && opts.fromResult);
+    const url = buildShareUrl(fromResult);
+    shareSummaryText = fromResult ? buildResultSummaryText() : '';
     $('shareUrlInput').value = url;
-    $('shareDesc').textContent = t('shareDesc');
+    $('shareDesc').textContent = shareSummaryText || t('shareDesc');
     const qrBox = $('shareQrBox');
     qrBox.innerHTML = '';
     if (typeof window.QrEncode === 'function') {
@@ -1217,7 +1408,8 @@
         state: makeSanitizedSnapshotForSeat(state, targetSeat),
         assignedSeat: info.seat,
         role: info.role,
-        seatTypes: seatTypes.slice()
+        seatTypes: seatTypes.slice(),
+        proofOk: Boolean(currentRoundProof && currentRoundProof.ok)
       });
     }
   }
@@ -1276,8 +1468,10 @@
               C.bumpSeatEpoch(state, assignedSeat);
             }
             if (MP && !currentRoundProof) {
-              const proto = MP.runFullProtocol(['p0', 'p1', 'p2', 'p3'], { deckSize: 136, handSize: 13, dealerExtra: false });
-              currentRoundProof = MP.verifyProofBundle(proto.buildProofBundle());
+              const sraWall = dealSraWall();
+              if (sraWall && state.log.length <= 1) {
+                state = C.createNewHand({ rules: prefs.rules, wall: sraWall, scores: state.scores.slice() });
+              }
               renderMetaBar();
             }
           }
@@ -1295,6 +1489,8 @@
             cancelPendingTimers();
             seatTypes[pInfo.seat] = 'ai';
             C.bumpSeatEpoch(state, pInfo.seat);
+            p2pPendingClaims.delete(pInfo.seat);
+            tryResolveP2PClaims();
             syncAllP2PPeers();
             renderAll();
             scheduleAITurn();
@@ -1310,6 +1506,7 @@
           }
           cancelPendingTimers();
           state = msg.state;
+          currentRoundProof = msg.proofOk ? { ok: true } : null;
           if (Array.isArray(msg.seatTypes) && msg.seatTypes.length === 4) seatTypes = msg.seatTypes.slice();
           if (msg.role === 'spectator' || msg.assignedSeat === -1) {
             p2pRole = 'spectator';
@@ -1332,6 +1529,30 @@
             riichi: msg.riichi,
             reqId: msg.reqId,
             seq: msg.seq,
+            controllerEpoch: msg.controllerEpoch
+          });
+          if (res.ok && !res.duplicate) {
+            syncScoresSnapshot();
+            afterStateStep();
+          } else if (!res.ok && !res.ignored) {
+            syncAllP2PPeers();
+          }
+        } else if (msg.type === 'action_claim') {
+          if (!isHost || !fromPeer || !state || state.turnPhase !== 'claim' || !state.pendingClaims) return;
+          const pInfo = p2pPeers.get(fromPeer);
+          if (!pInfo || pInfo.role !== 'player' || pInfo.seat !== msg.seat) return;
+          p2pPendingClaims.set(msg.seat, msg.action || { type: 'pass' });
+          tryResolveP2PClaims();
+        } else if (msg.type === 'action_self') {
+          if (!isHost || !fromPeer || !state) return;
+          const pInfo = p2pPeers.get(fromPeer);
+          if (!pInfo || pInfo.role !== 'player' || pInfo.seat !== msg.seat) return;
+          if (!['tsumo', 'kyuushu', 'ankan', 'kakan'].includes(msg.actionType)) return;
+          const res = C.applyAction(state, {
+            type: msg.actionType,
+            seat: msg.seat,
+            tileType: msg.tileType,
+            reqId: msg.reqId,
             controllerEpoch: msg.controllerEpoch
           });
           if (res.ok && !res.duplicate) {
@@ -1437,13 +1658,23 @@
       $(id)?.addEventListener('change', e => { prefs.showIndex = e.target.checked; applyThemeAndIndex(); writeStorageSafe(); renderAll(); });
     });
 
-    $('shareBtn')?.addEventListener('click', openShareDialog);
-    $('resultShareBtn')?.addEventListener('click', openShareDialog);
+    $('shareBtn')?.addEventListener('click', () => openShareDialog({ fromResult: false }));
+    $('resultShareBtn')?.addEventListener('click', () => openShareDialog({ fromResult: true }));
     $('help')?.addEventListener('click', () => $('helpDialog').showModal());
     $('modeBtn')?.addEventListener('click', () => { syncModeDialogUI(); $('modeDialog').showModal(); });
     $('mModeBtn')?.addEventListener('click', () => { syncModeDialogUI(); $('modeDialog').showModal(); });
-    $('newRoundBtn')?.addEventListener('click', () => startNewHand({ rules: prefs.rules }));
-    $('mNewBtn')?.addEventListener('click', () => startNewHand({ rules: prefs.rules }));
+    const handleNewRound = () => {
+      const now = Date.now();
+      if (state && state.phase === 'playing' && state.log.length > 1 && now > newHandArmedUntil) {
+        newHandArmedUntil = now + 3500;
+        showToast(t('confirmNewHand'));
+        return;
+      }
+      newHandArmedUntil = 0;
+      startNewHand({ rules: prefs.rules });
+    };
+    $('newRoundBtn')?.addEventListener('click', handleNewRound);
+    $('mNewBtn')?.addEventListener('click', handleNewRound);
     $('resultNextBtn')?.addEventListener('click', startNextHand);
     $('resultReplayBtn')?.addEventListener('click', () => { $('roundResult').hidden = true; setSideTab('record'); if (window.innerWidth <= 959) setMobileTab('record'); });
 
@@ -1470,37 +1701,60 @@
       if (selectedTileUid == null) { showToast(t('selectFirst')); return; }
       executeHumanDiscard(selectedTileUid);
     });
-    $('tsumoBtn')?.addEventListener('click', () => {
-      const res = C.declareTsumo(state, viewingSeat);
-      if (res.ok) { syncScoresSnapshot(); afterStateStep(); }
-    });
+    $('tsumoBtn')?.addEventListener('click', () => executeSelfAction('tsumo'));
     $('riichiBtn')?.addEventListener('click', () => {
       riichiArmed = !riichiArmed;
+      if (riichiArmed && selectedTileUid != null) {
+        const rAct = C.getSelfActions(state, viewingSeat).find(a => a.type === 'riichi');
+        const tt = T.tileType(selectedTileUid);
+        if (!rAct || !rAct.options.some(o => o.tileType === tt)) selectedTileUid = null;
+      }
       renderSelfZone();
     });
-    $('kyuushuBtn')?.addEventListener('click', () => {
-      const res = C.declareKyuushu(state, viewingSeat);
-      if (res.ok) { syncScoresSnapshot(); afterStateStep(); }
-    });
+    $('kyuushuBtn')?.addEventListener('click', () => executeSelfAction('kyuushu'));
     $('kongSelfBtn')?.addEventListener('click', () => {
       const acts = C.getSelfActions(state, viewingSeat).filter(a => a.type === 'ankan' || a.type === 'kakan');
       if (acts.length === 0) return;
-      const act = acts[0];
-      const res = act.type === 'ankan' ? C.declareAnkan(state, viewingSeat, act.tileType) : C.declareKakan(state, viewingSeat, act.tileType);
-      if (res.ok) { syncScoresSnapshot(); afterStateStep(); }
+      if (acts.length === 1) {
+        executeSelfAction(acts[0].type, acts[0].tileType);
+        return;
+      }
+      const chiBox = $('chiPicker');
+      if (!chiBox) { executeSelfAction(acts[0].type, acts[0].tileType); return; }
+      chiBox.hidden = false;
+      chiBox.innerHTML = '';
+      for (const act of acts) {
+        const opt = document.createElement('button');
+        opt.type = 'button';
+        opt.className = 'chi-opt-btn';
+        const s = document.createElement('span');
+        s.className = 'mj-tile-sm';
+        s.innerHTML = T.renderTileSvg(act.tileType, { isType: true, showIndex: prefs.showIndex });
+        const lbl = document.createElement('span');
+        lbl.textContent = shortTileLabel(act.tileType, false);
+        opt.append(s, lbl);
+        opt.onclick = () => executeSelfAction(act.type, act.tileType);
+        chiBox.append(opt);
+      }
     });
-    $('hintBtn')?.addEventListener('click', () => {
-      const ev = AI.evaluateDiscards(AI.makePublicView(state, viewingSeat), 6);
-      if (ev.candidates.length === 0) { showToast(t('noHint')); return; }
-      hintedTileUid = ev.candidates[0].sampleUid;
-      selectedTileUid = hintedTileUid;
-      showToast(shortTileLabel(ev.candidates[0].tileType, T.isAkaDora(hintedTileUid, state.rules.akaDora)));
-      renderAll();
+    $('playerHand')?.addEventListener('click', e => {
+      if (!e.target.closest('.tile-btn') && (selectedTileUid != null || riichiArmed)) {
+        selectedTileUid = null;
+        riichiArmed = false;
+        renderAll();
+      }
     });
-    $('clearSelBtn')?.addEventListener('click', () => { selectedTileUid = null; riichiArmed = false; renderAll(); });
 
     $('resetScoreBtn')?.addEventListener('click', () => {
       const sp = state.rules.startPts;
+      const changed = state.scores.some(v => v !== sp);
+      const now = Date.now();
+      if (changed && now > resetScoreArmedUntil) {
+        resetScoreArmedUntil = now + 3500;
+        showToast(t('confirmResetScores'));
+        return;
+      }
+      resetScoreArmedUntil = 0;
       prefs.scoresSolo = [sp, sp, sp, sp];
       prefs.scoresMulti = [sp, sp, sp, sp];
       state.scores = [sp, sp, sp, sp];
@@ -1536,14 +1790,29 @@
       scheduleAITurn();
     });
 
-    $('shareCopyLinkBtn')?.addEventListener('click', () => copyText($('shareUrlInput').value));
+    $('shareCopyLinkBtn')?.addEventListener('click', () => {
+      const url = $('shareUrlInput').value;
+      copyText(shareSummaryText ? (shareSummaryText + '\n' + url) : url);
+    });
     $('shareCopyRecordBtn')?.addEventListener('click', () => copyText(C.exportRecordText(state)));
     $('shareNativeBtn')?.addEventListener('click', () => {
-      if (navigator.share) navigator.share({ title: t('appTitle'), url: $('shareUrlInput').value }).catch(() => {});
+      if (navigator.share) {
+        const payload = { title: t('appTitle'), url: $('shareUrlInput').value };
+        if (shareSummaryText) payload.text = shareSummaryText;
+        navigator.share(payload).catch(() => {});
+      }
     });
 
     document.querySelectorAll('#modeSegRow .seg-btn').forEach(btn => {
-      btn.addEventListener('click', () => { playMode = btn.dataset.mode; syncModeDialogUI(); });
+      btn.addEventListener('click', () => {
+        if (btn.dataset.mode === 'puzzle') {
+          $('modeDialog')?.close();
+          openPuzzleDialog();
+          return;
+        }
+        playMode = btn.dataset.mode;
+        syncModeDialogUI();
+      });
     });
     document.querySelectorAll('#presetSegRow .seg-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1626,13 +1895,19 @@
     applyThemeAndIndex();
     bindEvents();
 
-    // Parse URL hash deep links (#rules=... / #puzzle=...)
+    // Parse URL hash deep links (#rules=... / #puzzle=... / #seed=...)
     const hash = location.hash.replace(/^#/, '');
     const params = new URLSearchParams(hash);
     if (params.get('rules')) prefs.rules = C.decodeRules(params.get('rules'));
     const pzId = params.get('puzzle');
+    const seedParam = params.get('seed');
+    const seed = seedParam != null && /^\d+$/.test(seedParam) ? Number(seedParam) : undefined;
     if (pzId) state = C.createPuzzleState(pzId, prefs.rules);
-    else state = C.createNewHand({ rules: prefs.rules });
+    else {
+      const initOpts = { rules: prefs.rules, scores: prefs.scoresSolo.slice() };
+      if (seed !== undefined) initOpts.seed = seed;
+      state = C.createNewHand(initOpts);
+    }
 
     applyLanguage();
     scheduleAITurn();

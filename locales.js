@@ -275,7 +275,22 @@ const messages = {
     "pz7Title": "WWYD 7: Betaori vs Riichi",
     "pz7Desc": "West declared Riichi. Discard the 100% safe genbutsu East.",
     "pz8Title": "WWYD 8: Ryanpeikou line",
-    "pz8Desc": "Drop 9s to chase high-value Iipeikou/Ryanpeikou shape."
+    "pz8Desc": "Drop 9s to chase high-value Iipeikou/Ryanpeikou shape.",
+    "err_not_your_turn": "Not your turn.",
+    "err_tile_not_in_hand": "Tile not in hand.",
+    "err_riichi_locked": "Locked after Riichi — you must discard the drawn tile.",
+    "err_cannot_riichi": "Cannot declare Riichi right now.",
+    "err_riichi_not_tenpai": "This discard does not stay tenpai — cannot declare Riichi.",
+    "err_no_pending_claims": "No pending call right now.",
+    "err_cannot_tsumo": "Cannot declare Tsumo right now.",
+    "err_cannot_kyuushu": "Cannot declare Nine Terminals right now.",
+    "err_cannot_ankan": "Cannot declare concealed Kan right now.",
+    "err_cannot_kakan": "Cannot declare added Kan right now.",
+    "err_generic": "Action not allowed right now.",
+    "confirmNewHand": "Tap New again to abandon this hand and start fresh.",
+    "confirmResetScores": "Tap Reset again to reset all scores to 25,000.",
+    "pickKan": "Choose Kan",
+    "hostOnlyNext": "Waiting for the room host to start the next hand."
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -551,7 +566,22 @@ const messages = {
     "pz7Title": "防守 7：現物棄和 Betaori",
     "pz7Desc": "對家已宣告立直，果斷打出 100% 安全現物東風。",
     "pz8Title": "何切 8：二盃口高目",
-    "pz8Desc": "切 9 條追求一盃口／二盃口高打點進張。"
+    "pz8Desc": "切 9 條追求一盃口／二盃口高打點進張。",
+    "err_not_your_turn": "尚未輪到你的回合。",
+    "err_tile_not_in_hand": "手牌中沒有這張牌。",
+    "err_riichi_locked": "立直後僅能摸切剛摸進的牌。",
+    "err_cannot_riichi": "目前不符合立直條件。",
+    "err_riichi_not_tenpai": "此張無法維持聽牌，不能宣告立直。",
+    "err_no_pending_claims": "目前沒有可回應的鳴牌。",
+    "err_cannot_tsumo": "目前無法自摸和牌。",
+    "err_cannot_kyuushu": "目前不符合九種九牌條件。",
+    "err_cannot_ankan": "目前無法暗槓。",
+    "err_cannot_kakan": "目前無法加槓。",
+    "err_generic": "目前無法執行此動作。",
+    "confirmNewHand": "再按一次「新一局」以放棄本局並重開。",
+    "confirmResetScores": "再按一次「歸零」以將四家點數重設為 25,000。",
+    "pickKan": "選擇槓牌",
+    "hostOnlyNext": "請等待房主開啟下一局。"
   },
   "ja": {
     "name": "日本語",
@@ -827,7 +857,22 @@ const messages = {
     "pz7Title": "守備7：現物ベタオリ",
     "pz7Desc": "対面リーチ。安全牌の東を切ります。",
     "pz8Title": "何切る8：二盃口狙い",
-    "pz8Desc": "9sを切って高打点を目指します。"
+    "pz8Desc": "9sを切って高打点を目指します。",
+    "err_not_your_turn": "あなたの手番ではありません。",
+    "err_tile_not_in_hand": "その牌は手牌にありません。",
+    "err_riichi_locked": "リーチ後はツモ切りのみ可能です。",
+    "err_cannot_riichi": "現在はリーチできません。",
+    "err_riichi_not_tenpai": "この牌を切ると聴牌を維持できないためリーチできません。",
+    "err_no_pending_claims": "現在、鳴きの対象がありません。",
+    "err_cannot_tsumo": "現在はツモ和了できません。",
+    "err_cannot_kyuushu": "現在は九種九牌を宣言できません。",
+    "err_cannot_ankan": "現在は暗槓できません。",
+    "err_cannot_kakan": "現在は加槓できません。",
+    "err_generic": "その操作は現在できません。",
+    "confirmNewHand": "もう一度押すと現在の局を終了して新しい局を始めます。",
+    "confirmResetScores": "もう一度押すと全員の点数を25,000点にリセットします。",
+    "pickKan": "槓を選択",
+    "hostOnlyNext": "ホストが次局を開始するのを待っています。"
   }
 };
 
@@ -860,7 +905,16 @@ const messages = {
       furitenBadge: "振听", feedbackLink: "反馈问题／建议", moreApps: "查看 TaiOne 的其他应用 ↗",
       ruleAkaDora: "赤宝牌（红 5 万/5 筒/5 条）", ruleKuitan: "食断（副露断么九）",
       ruleHeadBump: "头跳（截胡）", ruleAbortive: "途中流局（九种九牌等）",
-      ruleLength: "战局长度", lenHanchan: "半庄战（东南战）", lenEast: "东风战"
+      ruleLength: "战局长度", lenHanchan: "半庄战（东南战）", lenEast: "东风战",
+      err_not_your_turn: "尚未轮到你的回合。", err_tile_not_in_hand: "手牌中没有这张牌。",
+      err_riichi_locked: "立直后仅能摸切刚摸进的牌。", err_cannot_riichi: "当前不符合立直条件。",
+      err_riichi_not_tenpai: "此张无法维持听牌，不能宣告立直。", err_no_pending_claims: "当前没有可响应的鸣牌。",
+      err_cannot_tsumo: "当前无法自摸和牌。", err_cannot_kyuushu: "当前不符合九种九牌条件。",
+      err_cannot_ankan: "当前无法暗杠。", err_cannot_kakan: "当前无法加杠。",
+      err_generic: "当前无法执行此操作。",
+      confirmNewHand: "再按一次“新一局”以放弃本局并重开。",
+      confirmResetScores: "再按一次“归零”以将四家点数重设为 25,000。",
+      pickKan: "选择杠牌", hostOnlyNext: "请等待房主开启下一局。"
     }),
     "ko": {
       name: "한국어", language: "언어", auto: "자동", help: "도움말", close: "닫기",

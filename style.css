@@ -200,7 +200,8 @@ button, select, input, textarea { font: inherit; color: inherit; }
   font-size: 0.7rem;
   min-width: 0;
 }
-.rule-tag, .crypto-badge {
+.mobile-mode-tag { display: none; }
+.rule-tag, .crypto-badge, .mobile-mode-tag {
   padding: 2px 7px;
   border-radius: 999px;
   background: var(--felt-chip);
@@ -404,10 +405,10 @@ html[data-felt="linen"] .center-arena { background: rgba(255, 255, 255, 0.25); }
   gap: 4px;
 }
 .river {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(6, 24px);
   gap: 2px;
-  align-content: center;
+  align-content: start;
   justify-content: center;
   min-height: 28px;
   overflow: hidden;
@@ -416,9 +417,8 @@ html[data-felt="linen"] .center-arena { background: rgba(255, 255, 255, 0.25); }
 .river-left, .river-right { align-content: center; max-height: 165px; }
 .river-tile {
   position: relative;
-  width: 24px;
-  height: 32px;
-  flex: 0 0 auto;
+  width: 100%;
+  aspect-ratio: 3 / 4;
   transition: transform 0.12s, outline 0.12s;
 }
 .river-tile.last-discard { outline: 2px solid #59c983; border-radius: 3px; }
@@ -574,7 +574,8 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
   border-radius: 999px;
   background: #59c983;
 }
-.tile-btn.locked { opacity: 0.52; }
+.tile-btn.locked, .tile-btn:disabled { opacity: 0.42; cursor: not-allowed; }
+.tile-btn:disabled:hover { transform: none; }
 .tile-btn .risk-dot {
   position: absolute;
   top: -3px;
@@ -869,6 +870,9 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
 
   .table-felt { padding: 5px 5px 6px; border-radius: 10px; gap: 3px; }
   .rule-tag { display: none; }
+  .mobile-mode-tag { display: inline-block; color: #f6e2a5; font-weight: 700; max-width: 92px; }
+  html[data-felt="linen"] .mobile-mode-tag { color: #1f4d35; }
+  .pane-side .side-toolbar { display: none; }
   .seat-chip { padding: 1px 6px; gap: 4px; font-size: 0.68rem; }
   .seat-name { max-width: 48px; }
   .seat-role { display: none; }
@@ -877,7 +881,9 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
   .seat-backs.vertical { max-width: 52px; }
   .mj-mini-back { width: 9px; height: 12px; }
   .mj-tile-sm { width: 17px; height: 23px; }
-  .river-tile { width: 19px; height: 25px; }
+  .river-top, .river-bottom { grid-template-columns: repeat(6, minmax(0, 19px)); }
+  .river-left, .river-right { grid-template-columns: repeat(6, minmax(0, 14px)); gap: 1px; }
+  .river-tile { width: 100%; height: auto; aspect-ratio: 3 / 4; }
   .compass-hub { min-width: 68px; max-width: 90px; padding: 4px 5px; }
   .compass-wind { font-size: 0.88rem; }
   .compass-wall { font-size: 0.64rem; }
@@ -885,7 +891,7 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
   .turn-banner { font-size: 0.62rem; }
 
   .mobile-quick-bar { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
-  .mq-btn { min-height: 32px; border-radius: 7px; border: 1px solid var(--felt-border); background: var(--felt-chip); color: var(--felt-ink); font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+  .mq-btn { min-height: 36px; border-radius: 7px; border: 1px solid var(--felt-border); background: var(--felt-chip); color: var(--felt-ink); font-size: 0.8rem; font-weight: 700; cursor: pointer; }
   .mq-btn:disabled { opacity: 0.4; }
   .mq-btn[aria-pressed="true"] { border-color: #f0c969; color: #f6e2a5; }
 
@@ -896,8 +902,9 @@ html[data-felt="linen"] .tile-preview-strip { color: #1f4d35; }
   .tile-btn.drawn-gap { margin-left: 8px; }
   .tile-btn.selected { transform: translateY(-9px); }
 
-  .hand-actions { gap: 4px; }
-  .act-btn { min-height: 40px; padding: 0 8px; font-size: 0.76rem; flex: 1; }
+  .hand-actions { gap: 5px; }
+  .act-btn { min-height: 44px; padding: 0 10px; font-size: 0.82rem; flex: 1; }
+  #discardBtn { flex: 2; font-size: 0.88rem; }
   .result-scores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
   .mobile-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding: 4px 6px 6px; background: var(--bg); border-top: 1px solid var(--line); flex-shrink: 0; }
