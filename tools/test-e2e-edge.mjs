@@ -219,11 +219,15 @@ try {
   assert.equal(await off.client.eval(`document.querySelectorAll('#playerHand .tile-btn').length`), 14, 'offline.html must deal 14 tiles via file://');
   assert.ok(await off.client.eval(`document.getElementById('moreAppsLink')?.href.includes('webApps')`), 'R042 link retained in offline.html');
 
-  // 4. Dual-tab BroadcastChannel P2P sync test
+  // 4. Multi-tab BroadcastChannel P2P sync, dynamic seats & zero-leak privacy test
   const t1 = await openTab(url);
   const t2 = await openTab(url);
+  const t3 = await openTab(url);
+  const t4 = await openTab(url);
   watchErrors(t1.client, 'p2p-host');
-  watchErrors(t2.client, 'p2p-guest');
+  watchErrors(t2.client, 'p2p-guest1');
+  watchErrors(t3.client, 'p2p-guest2');
+  watchErrors(t4.client, 'p2p-spec');
   await wait(400);
   await t1.client.eval(`document.getElementById('modeBtn').click(); document.querySelector('#modeSegRow [data-mode="p2p"]').click(); document.getElementById('p2pTransportSelect').value = 'local'; document.getElementById('createRoomBtn').click();`);
   await wait(250);
@@ -238,10 +242,33 @@ try {
     if (txt.includes('136')) { verifiedBadge = true; break; }
   }
   assert.ok(verifiedBadge, 'Host SRA-136 proof badge must verify on join');
+  await t3.client.eval(`document.getElementById('modeBtn').click(); document.querySelector('#modeSegRow [data-mode="p2p"]').click(); document.getElementById('p2pTransportSelect').value = 'local'; document.getElementById('joinRoomInput').value = '${codeMatch[1]}'; document.getElementById('joinRoomBtn').click();`);
+  await wait(450);
+  await t4.client.eval(`document.getElementById('modeBtn').click(); document.querySelector('#modeSegRow [data-mode="p2p"]').click(); document.getElementById('p2pTransportSelect').value = 'local'; document.getElementById('joinRoomInput').value = '${codeMatch[1]}'; document.getElementById('spectateBtn').click();`);
+  await wait(500);
+  const hSt = await t1.client.eval(`window.RmjApp.getState()`);
+  const g1St = await t2.client.eval(`window.RmjApp.getState()`);
+  const g2St = await t3.client.eval(`window.RmjApp.getState()`);
+  const spSt = await t4.client.eval(`window.RmjApp.getState()`);
+  assert.equal(g1St.p2pSeat, 1, 'Guest 1 must get seat 1');
+  assert.equal(g2St.p2pSeat, 2, 'Guest 2 must dynamically get seat 2 without collision');
+  assert.deepEqual(hSt.seatTypes, ['human', 'human', 'human', 'ai'], 'Host must track 3 humans + 1 AI backfill');
+  assert.ok(g1St.ownValidTileCount >= 13, 'Guest 1 must see own hand');
+  assert.ok(g2St.ownValidTileCount >= 13, 'Guest 2 must see own hand');
+  assert.equal(g1St.otherConcealedNonMaskedCount, 0, 'Guest 1 must NEVER receive other players concealed tiles');
+  assert.equal(g2St.otherConcealedNonMaskedCount, 0, 'Guest 2 must NEVER receive other players concealed tiles');
+  assert.equal(g1St.wallArrayLen, 0, 'Guest 1 must NEVER receive wall tiles');
+  assert.equal(g2St.wallArrayLen, 0, 'Guest 2 must NEVER receive wall tiles');
+  assert.equal(g1St.uraMaskedCount, 0, 'Guest 1 must NEVER receive ura dora');
+  assert.equal(g2St.uraMaskedCount, 0, 'Guest 2 must NEVER receive ura dora');
+  assert.equal(spSt.p2pRole, 'spectator');
+  assert.equal(spSt.ownValidTileCount, 0, 'Spectator must NEVER receive any concealed hand tiles');
+  assert.equal(spSt.otherConcealedNonMaskedCount, 0, 'Spectator must NEVER receive other concealed tiles');
+  assert.equal(spSt.wallArrayLen, 0, 'Spectator must NEVER receive wall tiles');
 
   assert.equal(errors.length, 0, 'Runtime errors detected:\n' + errors.join('\n'));
-  console.log('PASS Gate 6 (Headless Edge E2E): 1280x800 OK, 390x844 2-row/4-tabs 0px OK, QR SVG OK, #ioDialog OK, corrupt-storage OK, de/ar RTL OK, BroadcastChannel P2P SRA-136 OK, offline file:// OK, 0 errors');
-  desk.client.close(); mob.client.close(); off.client.close(); t1.client.close(); t2.client.close();
+  console.log('PASS Gate 6 (Headless Edge E2E): 1280x800 OK, 390x844 2-row/4-tabs 0px OK, QR SVG OK, #ioDialog OK, corrupt-storage OK, de/ar RTL OK, BroadcastChannel P2P 4-tab SRA-136 privacy OK, offline file:// OK, 0 errors');
+  desk.client.close(); mob.client.close(); off.client.close(); t1.client.close(); t2.client.close(); t3.client.close(); t4.client.close();
 } finally {
   try { proc.kill(); } catch { /* ignore */ }
   server.closeAllConnections?.();
