@@ -49,6 +49,7 @@
         lang: prefs.lang,
         felt: prefs.felt,
         showIndex: prefs.showIndex,
+        pace: prefs.pace,
         aiLevel: prefs.aiLevel,
         rules: state ? state.rules : prefs.rules,
         scoresSolo: prefs.scoresSolo,
@@ -69,6 +70,7 @@
     lang: saved?.lang || 'auto',
     felt: saved?.felt || 'pine',
     showIndex: saved?.showIndex !== undefined ? Boolean(saved.showIndex) : true,
+    pace: ['normal', 'slow', 'fast'].includes(saved?.pace) ? saved.pace : 'normal',
     aiLevel: saved?.aiLevel >= 1 && saved?.aiLevel <= 6 ? Number(saved.aiLevel) : 3,
     rules: C.normalizeRules(saved?.rules || C.DEFAULT_RULES),
     scoresSolo: Array.isArray(saved?.scoresSolo) && saved.scoresSolo.length === 4 ? saved.scoresSolo : [25000, 25000, 25000, 25000],
@@ -89,6 +91,13 @@
   let activeSideTab = 'tracker';
   let aiTimer = null;
   let toastTimer = null;
+  let visualTimer = null;
+  let lastVisualRoundKey = '';
+  let lastVisualLogLen = 0;
+  let activeDiscardPop = null;
+  let activeCallout = null;
+  let freshMeldRef = null;
+  let lastActionWasMeld = false;
   let controllerEpoch = 0;
   let p2pSyncSeq = 0;
   let lastAppliedSyncSeq = 0;
@@ -118,8 +127,19 @@
     controllerEpoch += 1;
   }
 
+  function clearVisualTimer() {
+    if (visualTimer) { clearTimeout(visualTimer); visualTimer = null; }
+  }
+
+  function getPaceConfig() {
+    if (prefs.pace === 'slow') return { discard: 1500, claim: 1000, afterMeld: 1700, pop: 1500, callout: 1800 };
+    if (prefs.pace === 'fast') return { discard: 340, claim: 240, afterMeld: 420, pop: 650, callout: 800 };
+    return { discard: 1000, claim: 720, afterMeld: 1250, pop: 1050, callout: 1350 };
+  }
+
   function cleanup() {
     cancelPendingTimers();
+    clearVisualTimer();
     clearTimeout(toastTimer);
     toastTimer = null;
     if (pendingUndoResolver) {
@@ -186,6 +206,8 @@
     if (it) it.checked = prefs.showIndex;
     if (hit) hit.checked = prefs.showIndex;
     if (chip) chip.setAttribute('aria-pressed', String(prefs.showIndex));
+    const hps = $('helpPaceSelect');
+    if (hps) hps.value = prefs.pace || 'normal';
   }
 
   function applyLanguage() {
@@ -365,6 +387,7 @@
     renderRivers();
     renderSelfZone();
     renderClaimBar();
+    renderVisualOverlays();
     renderScoreboard();
     renderTracker();
     renderLog();
@@ -417,21 +440,146 @@
     }
   }
 
+  function hasLocalHumanClaimPending() {
+    return Boolean(state && state.phase === 'playing' && state.turnPhase === 'claim' && state.pendingClaims &&
+      isLocalControlSeat(viewingSeat) && state.pendingClaims.eligible && state.pendingClaims.eligible[viewingSeat] &&
+      !localPendingClaims.has(viewingSeat));
+  }
+
+  function syncVisualCuesFromState() {
+    if (!state) { clearVisualTimer(); activeDiscardPop = null; activeCallout = null; freshMeldRef = null; lastActionWasMeld = false; return; }
+    const rKey = `${state.seed}:${state.roundIndex}:${state.dealerSeat}:${state.honba}:${state.puzzleId || ''}`;
+    const logLen = Array.isArray(state.log) ? state.log.length : 0;
+    if (rKey !== lastVisualRoundKey || logLen < lastVisualLogLen) {
+      lastVisualRoundKey = rKey;
+      lastVisualLogLen = logLen;
+      activeDiscardPop = null;
+      activeCallout = null;
+      freshMeldRef = null;
+      lastActionWasMeld = false;
+      clearVisualTimer();
+      return;
+    }
+    if (logLen === lastVisualLogLen) return;
+    const newEvents = state.log.slice(lastVisualLogLen);
+    lastVisualLogLen = logLen;
+    const now = Date.now();
+    const pace = getPaceConfig();
+    let changed = false;
+
+    for (const ev of newEvents) {
+      if (!ev || !ev.type) continue;
+      if (ev.type === 'discard') {
+        activeDiscardPop = { seat: ev.seat, uid: ev.uid, tileType: T.tileType(ev.uid), at: now };
+        lastActionWasMeld = false;
+        changed = true;
+        if (ev.riichi) {
+          activeCallout = { seat: ev.seat, kind: 'riichi', stampKey: 'riichi', meld: null, at: now, persistent: false };
+        }
+      } else if (ev.type === 'chi' || ev.type === 'pong' || ev.type === 'kong' || ev.type === 'ankan' || ev.type === 'kakan') {
+        const pl = state.players[ev.seat];
+        const mIdx = pl && pl.melds.length ? pl.melds.length - 1 : -1;
+        const mObj = mIdx >= 0 ? pl.melds[mIdx] : null;
+        const kindCss = (ev.type === 'ankan' || ev.type === 'kakan') ? 'kong' : ev.type;
+        const stampKey = ev.type === 'ankan' ? 'actAnkan' : (ev.type === 'kakan' ? 'actKakan' : ev.type);
+        activeCallout = { seat: ev.seat, kind: kindCss, stampKey, meld: mObj, at: now, persistent: false };
+        if (mIdx >= 0) freshMeldRef = { seat: ev.seat, index: mIdx, at: now };
+        activeDiscardPop = null;
+        lastActionWasMeld = true;
+        changed = true;
+      } else if (ev.type === 'win' && Array.isArray(ev.winners) && ev.winners.length) {
+        activeCallout = { seat: ev.winners[0].seat, kind: 'hu', stampKey: ev.isTsumo ? 'tsumo' : 'ron', meld: null, at: now, persistent: true };
+        changed = true;
+      }
+    }
+
+    if (changed) {
+      clearVisualTimer();
+      const waitMs = Math.max(pace.pop, pace.callout);
+      visualTimer = setTimeout(() => {
+        const tNow = Date.now();
+        let needRender = false;
+        if (activeDiscardPop && !hasLocalHumanClaimPending() && (tNow - activeDiscardPop.at >= pace.pop - 40)) {
+          activeDiscardPop = null;
+          needRender = true;
+        }
+        if (activeCallout && !activeCallout.persistent && (tNow - activeCallout.at >= pace.callout - 40)) {
+          activeCallout = null;
+          freshMeldRef = null;
+          needRender = true;
+        }
+        if (needRender) renderVisualOverlays();
+      }, waitMs);
+    }
+  }
+
+  function renderVisualOverlays() {
+    const popEl = $('discardPop');
+    if (popEl) {
+      const holdClaim = hasLocalHumanClaimPending() && state.pendingClaims && !state.pendingClaims.isChankan && !state.pendingClaims.isAnkanRob;
+      const pop = holdClaim
+        ? { seat: state.pendingClaims.discarderSeat, uid: state.pendingClaims.discardUid, tileType: T.tileType(state.pendingClaims.discardUid) }
+        : activeDiscardPop;
+      if (pop && state && state.phase === 'playing') {
+        const rel = (pop.seat - viewingSeat + 4) % 4;
+        const isAka = T.isAkaDora(pop.uid, state.rules.akaDora);
+        popEl.className = 'discard-pop pos-' + rel;
+        popEl.innerHTML =
+          '<div class="discard-pop-tile">' + tileSvg(pop.uid) + '</div>' +
+          '<div class="discard-pop-label">' + seatDisplayName(pop.seat) + ' · ' + shortTileLabel(pop.tileType, isAka) + '</div>';
+        popEl.hidden = false;
+      } else {
+        popEl.hidden = true;
+      }
+    }
+    for (let rel = 0; rel < 4; rel++) {
+      const el = $('seat' + rel + 'Callout');
+      if (!el) continue;
+      const seat = state ? (viewingSeat + rel) % 4 : -1;
+      if (activeCallout && activeCallout.seat === seat) {
+        const stampText = t(activeCallout.stampKey);
+        el.className = 'seat-callout pos-' + rel;
+        el.innerHTML = '<span class="callout-stamp kind-' + activeCallout.kind + '">' + stampText + '</span>';
+        if (activeCallout.meld) {
+          const mWrap = document.createElement('div');
+          mWrap.className = 'callout-meld';
+          const m = activeCallout.meld;
+          const cUid = m.calledUid !== undefined ? m.calledUid : (m.kind !== 'ankan' && m.uids.length ? m.uids[m.uids.length - 1] : null);
+          m.uids.forEach((u, idx) => {
+            const sp = document.createElement('span');
+            sp.className = 'meld-tile' + (cUid !== null && u === cUid ? ' called-tile' : '');
+            const hide = m.kind === 'ankan' && (idx === 0 || idx === 3);
+            sp.innerHTML = hide ? T.renderTileSvg(u, { faceDown: true }) : tileSvg(u);
+            mWrap.append(sp);
+          });
+          el.append(mWrap);
+        }
+        el.hidden = false;
+      } else {
+        el.hidden = true;
+      }
+    }
+  }
+
   function renderMeldList(el, melds, viewerSeat, ownerSeat) {
     if (!el) return;
     el.innerHTML = '';
-    for (const m of melds) {
+    melds.forEach((m, mIdx) => {
       const grp = document.createElement('span');
-      grp.className = 'meld-group';
+      const isFresh = Boolean(freshMeldRef && freshMeldRef.seat === ownerSeat && freshMeldRef.index === mIdx);
+      grp.className = 'meld-group' + (isFresh ? ' meld-fresh' : '');
+      const calledUid = m.calledUid !== undefined ? m.calledUid
+        : (m.kind !== 'ankan' && m.uids.length ? m.uids[m.uids.length - 1] : null);
       m.uids.forEach((u, idx) => {
         const wrap = document.createElement('span');
-        wrap.className = 'mj-tile-sm';
+        const isCalled = calledUid !== null && u === calledUid;
+        wrap.className = 'meld-tile mj-tile-sm' + (isCalled ? ' called-tile' : '');
         const hide = m.kind === 'ankan' && viewerSeat !== ownerSeat && (idx === 0 || idx === 3);
         wrap.innerHTML = hide ? T.renderTileSvg(u, { faceDown: true }) : tileSvg(u);
         grp.append(wrap);
       });
       el.append(grp);
-    }
+    });
   }
 
   function renderSeats() {
@@ -462,6 +610,10 @@
             s.innerHTML = T.renderMiniBackSvg();
             backs.append(s.firstChild);
           }
+        }
+        const bc = $('seat' + rel + 'BackCount');
+        if (bc) {
+          bc.innerHTML = T.renderMiniBackSvg() + '<span>×' + pl.hand.length + '</span>';
         }
       } else {
         renderMeldList($('selfMelds'), pl.melds, viewingSeat, seat);
@@ -1146,6 +1298,7 @@
       localPendingClaims.clear();
       p2pPendingClaims.clear();
     }
+    syncVisualCuesFromState();
     if (state.phase === 'ended') {
       cancelPendingTimers();
       syncAllP2PPeers();
@@ -1173,6 +1326,7 @@
     const myEpoch = controllerEpoch;
     const expectedSeq = state.seq || 0;
     const expectedPhase = state.turnPhase;
+    const pace = getPaceConfig();
     if (state.turnPhase === 'claim' && state.pendingClaims) {
       const pc = state.pendingClaims;
       const anyHuman = Object.keys(pc.eligible).map(Number).some(s => isHumanSeat(s));
@@ -1191,13 +1345,14 @@
         if (!res.ok) return;
         syncScoresSnapshot();
         afterStateStep();
-      }, 280);
+      }, pace.claim);
       return;
     }
 
     if (state.turnPhase === 'discard' && !isHumanSeat(state.currentTurn)) {
       const seat = state.currentTurn;
       const seatEpoch = state.seatEpochs ? (state.seatEpochs[seat] || 0) : 0;
+      const delayMs = lastActionWasMeld ? pace.afterMeld : pace.discard;
       aiTimer = setTimeout(() => {
         if (myEpoch !== controllerEpoch || !state || state.phase !== 'playing' || state.puzzleId) return;
         if (state.turnPhase !== expectedPhase || state.currentTurn !== seat || (state.seq || 0) !== expectedSeq) return;
@@ -1220,7 +1375,7 @@
         if (!res.ok) return;
         syncScoresSnapshot();
         afterStateStep();
-      }, 300);
+      }, delayMs);
     }
   }
 
@@ -1532,6 +1687,7 @@
             p2pSeat = msg.assignedSeat;
           }
           viewingSeat = p2pSeat;
+          syncVisualCuesFromState();
           renderModeBadge();
           renderAll();
         } else if (msg.type === 'action_discard') {
@@ -1672,6 +1828,11 @@
     });
     ['indexToggle', 'helpIndexToggle'].forEach(id => {
       $(id)?.addEventListener('change', e => { prefs.showIndex = e.target.checked; applyThemeAndIndex(); writeStorageSafe(); renderAll(); });
+    });
+    $('helpPaceSelect')?.addEventListener('change', e => {
+      prefs.pace = ['normal', 'slow', 'fast'].includes(e.target.value) ? e.target.value : 'normal';
+      writeStorageSafe();
+      applyThemeAndIndex();
     });
 
     $('shareBtn')?.addEventListener('click', () => openShareDialog({ fromResult: false }));

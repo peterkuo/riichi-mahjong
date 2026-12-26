@@ -296,7 +296,14 @@ const messages = {
     "confirmNewHand": "Tap New again to abandon this hand and start fresh.",
     "confirmResetScores": "Tap Reset again to reset all scores to 25,000.",
     "pickKan": "Choose Kan",
-    "hostOnlyNext": "Waiting for the room host to start the next hand."
+    "hostOnlyNext": "Waiting for the room host to start the next hand.",
+    "paceLabel": "Table pace",
+    "paceNormal": "Normal (~1s)",
+    "paceSlow": "Slow (~1.5s)",
+    "paceFast": "Fast",
+    "actAnkan": "Concealed Kong",
+    "actKakan": "Added Kong",
+    "actFlower": "Flower"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -593,7 +600,14 @@ const messages = {
     "confirmNewHand": "再按一次「新一局」以放棄本局並重開。",
     "confirmResetScores": "再按一次「歸零」以將四家點數重設為 25,000。",
     "pickKan": "選擇槓牌",
-    "hostOnlyNext": "請等待房主開啟下一局。"
+    "hostOnlyNext": "請等待房主開啟下一局。",
+    "paceLabel": "出牌節奏",
+    "paceNormal": "標準（約 1 秒）",
+    "paceSlow": "慢速（約 1.5 秒）",
+    "paceFast": "快速",
+    "actAnkan": "暗槓",
+    "actKakan": "加槓",
+    "actFlower": "補花"
   },
   "ja": {
     "name": "日本語",
@@ -890,7 +904,14 @@ const messages = {
     "confirmNewHand": "もう一度押すと現在の局を終了して新しい局を始めます。",
     "confirmResetScores": "もう一度押すと全員の点数を25,000点にリセットします。",
     "pickKan": "槓を選択",
-    "hostOnlyNext": "ホストが次局を開始するのを待っています。"
+    "hostOnlyNext": "ホストが次局を開始するのを待っています。",
+    "paceLabel": "進行ペース",
+    "paceNormal": "標準（約1秒）",
+    "paceSlow": "ゆっくり（約1.5秒）",
+    "paceFast": "速い",
+    "actAnkan": "暗槓",
+    "actKakan": "加槓",
+    "actFlower": "花牌"
   }
 };
 
@@ -1132,3 +1153,33 @@ function detectLanguage(list, single) {
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { messages, detectLanguage };
 }
+
+if (messages["zh-CN"]) Object.assign(messages["zh-CN"], {"paceLabel":"出牌节奏","paceNormal":"标准（约 1 秒）","paceSlow":"慢速（约 1.5 秒）","paceFast":"快速","actAnkan":"暗杠","actKakan":"加杠","actFlower":"补花"});
+
+if (messages["ko"]) Object.assign(messages["ko"], {"paceLabel":"진행 속도","paceNormal":"보통 (~1초)","paceSlow":"느리게 (~1.5초)","paceFast":"빠르게","actAnkan":"안깡","actKakan":"가깡","actFlower":"화패"});
+
+if (messages["es"]) Object.assign(messages["es"], {"paceLabel":"Ritmo de mesa","paceNormal":"Normal (~1s)","paceSlow":"Lento (~1.5s)","paceFast":"Rápido","actAnkan":"Kong oculto","actKakan":"Kong añadido","actFlower":"Flor"});
+
+if (messages["pt"]) Object.assign(messages["pt"], {"paceLabel":"Ritmo da mesa","paceNormal":"Normal (~1s)","paceSlow":"Lento (~1,5s)","paceFast":"Rápido","actAnkan":"Kong oculto","actKakan":"Kong extra","actFlower":"Flor"});
+
+if (messages["fr"]) Object.assign(messages["fr"], {"paceLabel":"Rythme de jeu","paceNormal":"Normal (~1s)","paceSlow":"Lent (~1,5s)","paceFast":"Rapide","actAnkan":"Kong caché","actKakan":"Kong ajouté","actFlower":"Fleur"});
+
+if (messages["de"]) Object.assign(messages["de"], {"paceLabel":"Spieltempo","paceNormal":"Normal (~1s)","paceSlow":"Langsam (~1,5s)","paceFast":"Schnell","actAnkan":"Verdeckter Kong","actKakan":"Erweiterter Kong","actFlower":"Blume"});
+
+if (messages["it"]) Object.assign(messages["it"], {"paceLabel":"Ritmo di gioco","paceNormal":"Normale (~1s)","paceSlow":"Lento (~1,5s)","paceFast":"Veloce","actAnkan":"Kong coperto","actKakan":"Kong aggiunto","actFlower":"Fiore"});
+
+if (messages["ru"]) Object.assign(messages["ru"], {"paceLabel":"Темп игры","paceNormal":"Обычный (~1с)","paceSlow":"Медленно (~1.5с)","paceFast":"Быстро","actAnkan":"Скрытый конг","actKakan":"Доп. конг","actFlower":"Цветок"});
+
+if (messages["tr"]) Object.assign(messages["tr"], {"paceLabel":"Oyun temposu","paceNormal":"Normal (~1sn)","paceSlow":"Yavaş (~1.5sn)","paceFast":"Hızlı","actAnkan":"Gizli Kong","actKakan":"Ek Kong","actFlower":"Çiçek"});
+
+if (messages["ar"]) Object.assign(messages["ar"], {"paceLabel":"إيقاع اللعب","paceNormal":"عادي (~1ث)","paceSlow":"بطيء (~1.5ث)","paceFast":"سريع","actAnkan":"كونغ مخفي","actKakan":"كونغ مضاف","actFlower":"زهرة"});
+
+if (messages["hi"]) Object.assign(messages["hi"], {"paceLabel":"खेल की गति","paceNormal":"सामान्य (~1से)","paceSlow":"धीमी (~1.5से)","paceFast":"तेज़","actAnkan":"गुप्त कोंग","actKakan":"अतिरिक्त कोंग","actFlower":"फूल"});
+
+if (messages["bn"]) Object.assign(messages["bn"], {"paceLabel":"Table pace","paceNormal":"Normal (~1s)","paceSlow":"Slow (~1.5s)","paceFast":"Fast","actAnkan":"Concealed Kong","actKakan":"Added Kong","actFlower":"Flower"});
+
+if (messages["id"]) Object.assign(messages["id"], {"paceLabel":"Tempo permainan","paceNormal":"Normal (~1d)","paceSlow":"Lambat (~1,5d)","paceFast":"Cepat","actAnkan":"Kong tertutup","actKakan":"Kong tambah","actFlower":"Bunga"});
+
+if (messages["vi"]) Object.assign(messages["vi"], {"paceLabel":"Nhịp đánh bài","paceNormal":"Chuẩn (~1s)","paceSlow":"Chậm (~1.5s)","paceFast":"Nhanh","actAnkan":"Càng kín","actKakan":"Càng thêm","actFlower":"Hoa"});
+
+if (messages["th"]) Object.assign(messages["th"], {"paceLabel":"จังหวะการเล่น","paceNormal":"ปกติ (~1วิ)","paceSlow":"ช้า (~1.5วิ)","paceFast":"เร็ว","actAnkan":"กังปิด","actKakan":"กังเพิ่ม","actFlower":"ไพ่ดอกไม้"});

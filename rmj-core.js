@@ -1469,7 +1469,7 @@
     if (result.type === 'chi' || result.type === 'pong') {
       const use = winner.action.useUids;
       wp.hand = wp.hand.filter(u => !use.includes(u));
-      wp.melds.push({ kind: result.type, tile: result.type === 'chi' ? Math.min(winner.action.tileType, ...winner.action.combo) : winner.action.tileType, uids: use.concat([discardUid]), fromSeat: discarderSeat });
+      wp.melds.push({ kind: result.type, tile: result.type === 'chi' ? Math.min(winner.action.tileType, ...winner.action.combo) : winner.action.tileType, uids: use.concat([discardUid]), fromSeat: discarderSeat, calledUid: discardUid });
       wp.tempFuriten = false;
       state.currentTurn = ws;
       state.turnPhase = 'discard';
@@ -1481,7 +1481,7 @@
     if (result.type === 'kong') {
       const use = winner.action.useUids;
       wp.hand = wp.hand.filter(u => !use.includes(u));
-      wp.melds.push({ kind: 'kong', tile: winner.action.tileType, uids: use.concat([discardUid]), fromSeat: discarderSeat });
+      wp.melds.push({ kind: 'kong', tile: winner.action.tileType, uids: use.concat([discardUid]), fromSeat: discarderSeat, calledUid: discardUid });
       wp.tempFuriten = false;
       state.deadWall.pendingDoraFlip += 1;
       state.log.push({ type: 'kong', seat: ws, from: discarderSeat, uid: discardUid });
@@ -1584,6 +1584,7 @@
     p.hand = p.hand.filter(u => u !== act.useUid);
     meld.kind = 'kong';
     meld.uids.push(act.useUid);
+    meld.addedUid = act.useUid;
     state.deadWall.pendingDoraFlip += 1;
     state.log.push({ type: 'kakan', seat, tileType, uid: act.useUid });
 
