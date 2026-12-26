@@ -171,7 +171,10 @@
         this._handleSignal(data);
       };
       ws.onerror = () => this.onStatus('signal_error', 'network');
-      ws.onclose = () => { if (!this.closed) this.onStatus('signal_closed', 'closed'); };
+      ws.onclose = () => {
+        if (this.heartbeatTimer) { clearInterval(this.heartbeatTimer); this.heartbeatTimer = null; }
+        if (!this.closed) this.onStatus('signal_closed', 'closed');
+      };
     }
 
     _signal(type, dst, payload) {
@@ -323,7 +326,7 @@
 
     close() {
       this.closed = true;
-      if (this.heartbeatTimer) clearInterval(this.heartbeatTimer);
+      if (this.heartbeatTimer) { clearInterval(this.heartbeatTimer); this.heartbeatTimer = null; }
       for (const entry of this.conns.values()) {
         try { entry.close(); } catch { /* ignore */ }
       }

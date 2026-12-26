@@ -991,7 +991,12 @@
       lastDiscard: null,      // { uid, seat, isChankan, isAnkanRob, isRiichiDeclare }
       pendingClaims: null,    // { discarderSeat, discardUid, isChankan, isAnkanRob, eligible: { seat: [...] } }
       pendingRiichiSeat: null,
+      _pendingRiichiDouble: false,
       justDrewFromKong: false,
+      seq: 0,
+      controllerEpoch: 0,
+      seatEpochs: [0, 0, 0, 0],
+      processedReqIds: [],
       log: [],
       result: null,
       undoStack: [],
@@ -1131,6 +1136,8 @@
     state.phase = 'ended';
     state.turnPhase = 'ended';
     state.pendingClaims = null;
+    state.pendingRiichiSeat = null;
+    state._pendingRiichiDouble = false;
     state.honba += 1; // dealer repeats on abortive draw
     state.result = {
       type: 'abort',
@@ -1148,6 +1155,8 @@
     state.phase = 'ended';
     state.turnPhase = 'ended';
     state.pendingClaims = null;
+    state.pendingRiichiSeat = null;
+    state._pendingRiichiDouble = false;
 
     // Check Nagashi Mangan (all own discards yaochu & none claimed)
     const nagashiSeats = [];
@@ -1208,6 +1217,7 @@
     state.turnPhase = 'ended';
     state.pendingClaims = null;
     state.pendingRiichiSeat = null;
+    state._pendingRiichiDouble = false;
 
     const deltas = [0, 0, 0, 0];
     const paidRiichiSticks = state.riichiSticks;
@@ -1305,6 +1315,7 @@
     }
 
     pushUndo(state);
+    state.seq = (state.seq || 0) + 1;
     // Clear own same-turn temporary furiten & ippatsu (if we discard after our riichi turn without winning)
     p.tempFuriten = false;
     if (p.riichi) p.ippatsu = false;
@@ -1402,6 +1413,7 @@
     }
 
     pushUndo(state);
+    state.seq = (state.seq || 0) + 1;
     const result = arbitrateClaims(clean, discarderSeat, state.rules);
     state.pendingClaims = null;
 
@@ -1509,6 +1521,7 @@
     const tsumo = acts.find(a => a.type === 'tsumo');
     if (!tsumo) return { ok: false, error: 'cannot_tsumo' };
     pushUndo(state);
+    state.seq = (state.seq || 0) + 1;
     finishWin(state, [{ seat, score: tsumo.score }], null, true, state.lastDrawnUid);
     return { ok: true, ended: true };
   }
@@ -1517,6 +1530,7 @@
     const acts = getSelfActions(state, seat);
     if (!acts.some(a => a.type === 'kyuushu')) return { ok: false, error: 'cannot_kyuushu' };
     pushUndo(state);
+    state.seq = (state.seq || 0) + 1;
     finishAbortiveDraw(state, 'kyuushuKyuuhai');
     return { ok: true, ended: true };
   }
@@ -1526,6 +1540,7 @@
     const act = acts.find(a => a.type === 'ankan' && a.tileType === tileType);
     if (!act) return { ok: false, error: 'cannot_ankan' };
     pushUndo(state);
+    state.seq = (state.seq || 0) + 1;
     // Clear all players' ippatsu on Ankan
     for (const pl of state.players) pl.ippatsu = false;
     state.anyCallMade = true;
@@ -1560,6 +1575,7 @@
     const act = acts.find(a => a.type === 'kakan' && a.tileType === tileType);
     if (!act) return { ok: false, error: 'cannot_kakan' };
     pushUndo(state);
+    state.seq = (state.seq || 0) + 1;
     for (const pl of state.players) pl.ippatsu = false;
     state.anyCallMade = true;
 
@@ -1617,9 +1633,15 @@
       lastDiscard: state.lastDiscard,
       pendingClaims: state.pendingClaims,
       pendingRiichiSeat: state.pendingRiichiSeat,
+      _pendingRiichiDouble: Boolean(state._pendingRiichiDouble),
       justDrewFromKong: state.justDrewFromKong,
+      seq: state.seq || 0,
+      controllerEpoch: state.controllerEpoch || 0,
+      seatEpochs: Array.isArray(state.seatEpochs) ? state.seatEpochs.slice(0, 4) : [0, 0, 0, 0],
+      processedReqIds: Array.isArray(state.processedReqIds) ? state.processedReqIds.slice(-64) : [],
       log: state.log,
       result: state.result,
+      matchOver: Boolean(state.matchOver),
       puzzleId: state.puzzleId
     };
     return 'RIICHI-MAHJONG-RECORD v1\n' + JSON.stringify(payload);
@@ -1637,6 +1659,11 @@
         return { ok: false, error: 'bad_payload' };
       }
       data.rules = normalizeRules(data.rules);
+      data._pendingRiichiDouble = Boolean(data._pendingRiichiDouble);
+      data.seq = Number.isInteger(data.seq) ? data.seq : 0;
+      data.controllerEpoch = Number.isInteger(data.controllerEpoch) ? data.controllerEpoch : 0;
+      data.seatEpochs = Array.isArray(data.seatEpochs) && data.seatEpochs.length === 4 ? data.seatEpochs.slice() : [0, 0, 0, 0];
+      data.processedReqIds = Array.isArray(data.processedReqIds) ? data.processedReqIds.slice(-64) : [];
       data.undoStack = [];
       data.redoStack = [];
       data.matchOver = Boolean(data.matchOver);
@@ -1644,6 +1671,86 @@
     } catch {
       return { ok: false, error: 'bad_json' };
     }
+  }
+
+  // ---- Control Epoch, Idempotent Action Entry & Strict Info Isolation ----
+  function bumpSeatEpoch(state, seat) {
+    if (!state) return state;
+    state.controllerEpoch = (state.controllerEpoch || 0) + 1;
+    if (!Array.isArray(state.seatEpochs) || state.seatEpochs.length !== 4) state.seatEpochs = [0, 0, 0, 0];
+    if (seat >= 0 && seat < 4) state.seatEpochs[seat] = (state.seatEpochs[seat] || 0) + 1;
+    return state;
+  }
+
+  function applyAction(state, action) {
+    if (!state || !action || typeof action !== 'object') return { ok: false, error: 'bad_action', state };
+    if (!Array.isArray(state.processedReqIds)) state.processedReqIds = [];
+    if (!Array.isArray(state.seatEpochs) || state.seatEpochs.length !== 4) state.seatEpochs = [0, 0, 0, 0];
+    if (action.reqId && state.processedReqIds.includes(action.reqId)) {
+      return { ok: true, duplicate: true, state };
+    }
+    if (typeof action.seq === 'number' && action.seq <= (state.seq || 0)) {
+      return { ok: false, error: 'stale_seq', ignored: true, state };
+    }
+    if (typeof action.controllerEpoch === 'number' && action.seat >= 0 && action.seat < 4 &&
+        action.controllerEpoch < (state.seatEpochs[action.seat] || 0)) {
+      return { ok: false, error: 'stale_epoch', ignored: true, state };
+    }
+    let res;
+    if (action.type === 'discard') res = discardTile(state, action.seat, action.uid, action.riichi);
+    else if (action.type === 'claim') res = resolveClaims(state, action.declarations);
+    else if (action.type === 'tsumo') res = declareTsumo(state, action.seat);
+    else if (action.type === 'kyuushu') res = declareKyuushu(state, action.seat);
+    else if (action.type === 'ankan') res = declareAnkan(state, action.seat, action.tileType);
+    else if (action.type === 'kakan') res = declareKakan(state, action.seat, action.tileType);
+    else return { ok: false, error: 'unknown_action', state };
+    if (res.ok && action.reqId) {
+      state.processedReqIds.push(action.reqId);
+      if (state.processedReqIds.length > 64) state.processedReqIds.shift();
+    }
+    return Object.assign({ state }, res);
+  }
+
+  function sanitizeStateForPlayer(state, targetSeat) {
+    const copy = cloneState(state);
+    copy.seed = 0;
+    copy.wall = [];
+    copy.undoStack = [];
+    copy.redoStack = [];
+    copy.processedReqIds = [];
+    const showUra = copy.phase === 'ended' && Boolean(copy.result && copy.result.showUra);
+    if (copy.deadWall) {
+      if (!showUra && Array.isArray(copy.deadWall.uraInd)) {
+        copy.deadWall.uraInd = copy.deadWall.uraInd.map(() => -1);
+      }
+      if (Array.isArray(copy.deadWall.rinshan)) copy.deadWall.rinshan = copy.deadWall.rinshan.map(() => -1);
+      if (Array.isArray(copy.deadWall.supplement)) copy.deadWall.supplement = copy.deadWall.supplement.map(() => -1);
+      if (copy.phase !== 'ended') {
+        const rev = copy.deadWall.revealedDora || 1;
+        if (Array.isArray(copy.deadWall.doraInd)) copy.deadWall.doraInd = copy.deadWall.doraInd.map((u, i) => (i < rev ? u : -1));
+      }
+    }
+    if (copy.phase !== 'ended') {
+      if (copy.currentTurn !== targetSeat) copy.lastDrawnUid = null;
+      copy.players.forEach((p, idx) => {
+        if (idx !== targetSeat) {
+          p.hand = p.hand.map(() => -1);
+          if (Array.isArray(p.melds)) {
+            p.melds = p.melds.map(m => m.kind === 'ankan'
+              ? { kind: m.kind, tile: -1, uids: [], fromSeat: m.fromSeat }
+              : m);
+          }
+        }
+      });
+      if (copy.pendingClaims && copy.pendingClaims.eligible) {
+        const filtered = {};
+        if (targetSeat >= 0 && targetSeat < 4 && copy.pendingClaims.eligible[targetSeat]) {
+          filtered[targetSeat] = copy.pendingClaims.eligible[targetSeat];
+        }
+        copy.pendingClaims.eligible = filtered;
+      }
+    }
+    return copy;
   }
 
   // ---- 8 Curated Japanese Riichi WWYD / Tenpai / Defense Puzzles ----
@@ -1823,6 +1930,9 @@
     declareKyuushu,
     declareAnkan,
     declareKakan,
+    bumpSeatEpoch,
+    applyAction,
+    sanitizeStateForPlayer,
     exportRecordText,
     importRecordText,
     createPuzzleState

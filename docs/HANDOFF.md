@@ -50,6 +50,17 @@ gh api -X POST repos/peterkuo/riichi-mahjong/pages -f "source[branch]=main" -f "
 
 ## 已測項目與結果、實機待測項目
 - 已測並全數通過：`stability-lint`（0 error / 0 warn）、`verify.mjs`（16/16）、6 道品質驗收全數 PASS（詳見 [AUDIT_REPORT.md](../AUDIT_REPORT.md)）。
+- 2026-12-26 七點式靜態 QA 審查＋千局無頭壓測（`tools/state-test.mjs`）：
+  - 修復 7 項問題：
+    1. `rmj-core.js`：終局函式（`finishAbortiveDraw`/`finishExhaustiveDraw`/`finishWin`）完整清空 `pendingRiichiSeat` 與 `_pendingRiichiDouble`（修復三響後殘留）。
+    2. `rmj-core.js`：新增純 JSON `seq`、`controllerEpoch`、`seatEpochs`、`processedReqIds` 與 `applyAction`／`bumpSeatEpoch`，防護重複 `reqId`、舊 `seq` 與過期控制權 epoch。
+    3. `rmj-core.js`：`exportRecordText`／`importRecordText` 補齊 `_pendingRiichiDouble`、`matchOver`、`seq`、`controllerEpoch`、`seatEpochs`、`processedReqIds` 往返對稱。
+    4. `rmj-core.js` & `app.js`：將 P2P 快照過濾統一收斂至 `C.sanitizeStateForPlayer(state, targetSeat)`，修復原本漏遮蔽 `seed`、根層級 `lastDrawnUid`（誤寫 `p.lastDrawnUid`）、`deadWall.supplement`/`rinshan`、他家暗槓 `tile`/`uids` 與 `pendingClaims.eligible`（含榮和分解）。
+    5. `app.js`：新增 `cancelPendingTimers()` 與集中式 `cleanup()`（綁定 `pagehide`）；`scheduleAITurn` 補齊 `controllerEpoch`/`expectedSeq`/`expectedPhase`/`expectedTurn`/`expectedPending` 二次檢查並驗證 `res.ok`；修復 `onUndo`/`onRedo`/`ioImportBtn`/`onPeerJoin`/`onPeerLeave`/`applyModeDialog` 計時器與 P2P 狀態同步缺口。
+    6. `app.js`：修復 P2P `action_discard` 房主誤廣播與客端重複套用，以及 `sync_state` 缺少 `syncSeq` 單調遞增防護與房主／客端角色隔離。
+    7. `p2p-net.js`：`ws.onclose` 立即 `clearInterval(this.heartbeatTimer)` 防止心跳計時器洩漏。
+  - 驗證結果：`tools/state-test.mjs` → `PASS: [riichi-mahjong] 1000 games, 0 errors`；`tools/offline.mjs` 重建；`verify.mjs` 16/16；`stability-lint` 0 error / 0 warn；`test-properties.mjs`、`test-mutation.mjs`（12/12 KILLED）、`test-crypto-p2p.mjs`、`test-e2e-edge.mjs`（4 分頁 P2P SRA-136 隱私驗證）全數 PASS。
+  - `[KNOWN_BUGS_CANDIDATE]` [資訊隔離殘缺] `sanitizeStateForPlayer` 僅遮蔽玩家 `hand[]` 卻漏清根層級 `seed`/`lastDrawnUid`、`deadWall.supplement`/`rinshan`、暗槓 `tile`/`uids` 與 `pendingClaims.eligible`（含未宣告榮和役種），且誤清不存在的 `p.lastDrawnUid` -> 必將快照過濾收斂為核心引擎單一函式 `sanitizeStateForPlayer(state, seat)`，並於 `state-test.mjs` 以實際過濾結果對照機密欄位清單逐欄斷言。
 - 實機待測項目：iPhone Safari / Android Chrome 真機加入主畫面、雙指縮放與長局舒適度、跨網路真實 WebRTC 連線（PeerJS 雲端信令）。
 
 ## 已知限制與下一步
