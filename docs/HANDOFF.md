@@ -73,6 +73,9 @@ gh api -X POST repos/peterkuo/riichi-mahjong/pages -f "source[branch]=main" -f "
   4. **消滅偽按鈕＋結算彈窗 `×` 關閉鍵**：將 `#evalStatusTag` 由 `<span>` 改為可點擊切換的 `<button>`（鎖定時 `disabled`）；`#roundResult` 新增 `#resultCloseBtn`（`×`）並以 `resultDismissed` 狀態確保重繪不跳回，支援 `Esc` 關閉與 RTL 對位。
   5. **防遮擋 hygiene 與 E2E 強化**：`.tile-preview-strip` / `.risk-dot` / `.tile-btn svg` 補 `pointer-events: none`；`tools/test-e2e-edge.mjs` 補齊桌機左側滿屏對齊、方位標籤、`document.elementFromPoint` 桌機／手機 Hit-Test、`#evalStatusTag` 切換、`#resultCloseBtn` 關閉與重繪不彈回斷言。
   6. **驗證結果**：`node tools/offline.mjs` 重建離線檔、`node --test tools/verify.mjs`（16/16 PASS）、`stability-lint.mjs`（0 error / 0 warn）、`node tools/test-e2e-edge.mjs`（0 errors）全數 PASS。
+- 2026-12-27 Wave 2 規範對齊（`v006`）：
+  1. 對齊 `MAHJONG-GAME-SPEC.md` 與 `taiwan-mahjong` `v006` 母版金絲雀（未更動 `rmj-core.js` / `rmj-ai.js`）：新增 `R163` 綠氈校準護眼主題（6 色票＋自訂 `<input type="color">`，相對亮度自動推導對比度 ≥ 7:1，18 語系完整，持久化至 `riichi-mahjong:state:v1`；深色模式下 34 張記牌矩陣、評估表、`.tai-tag.dora-tag`、`.status-pill.on`、`.result-crypto` 與 `.app-toast` 全面 token 化）；`#p2pLobbyBox` 補「連線大廳」標題與 `#p2pInviteBtn` 一鍵邀請 / QR 按鈕，移除 `#modeDialog` 重複外觀區塊（R141），將 `<select id="language">` 移入「？」外觀偏好消除 `header-language-select` 警告；補齊 R105 `@media screen`、`#appToast` 頂部安全區、`.room-input` 防縮水、升版 `v006` 重建 `offline.html` 並於 `test-e2e-edge.mjs` 補 CDP `setDownloadBehavior: deny`（R115）與連線大廳／R163 斷言。
+  2. **驗證結果（`v006`）**：`stability-lint`（0 error / 0 warn）、`verify.mjs`（16/16）、Gate 1/2/4/5、`state-test.mjs`（1000 games / 0 errors）、`stability-smoke`（8/8 gates）、Gate 6 `test-e2e-edge.mjs`（0px / errors=0）全數 PASS。
 - 實機待測項目：iPhone Safari / Android Chrome 真機加入主畫面、雙指縮放與長局舒適度、跨網路真實 WebRTC 連線（PeerJS 雲端信令）。
 
 ## 已知限制與下一步
