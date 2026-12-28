@@ -1,5 +1,5 @@
 /*
- * Gate 6: Real Headless Microsoft Edge CDP Dual-Viewport, Dual-Tab P2P, Offline, Chaos & Button Liveness Audit.
+ * Gate 6: Real Headless Chrome CDP Dual-Viewport, Dual-Tab P2P, Offline, Chaos & Button Liveness Audit.
  * Uses built-in Node WebSocket + local Edge binary (zero Playwright/CDN install needed).
  */
 import assert from 'node:assert/strict';
@@ -12,13 +12,12 @@ import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { isAllowedPreviewFile } from './preview.mjs';
 
-const EDGE_PATHS = [
-  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
-  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+const CHROME_PATHS = [
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe'
 ];
-const BROWSER = EDGE_PATHS.find(p => existsSync(p));
-if (!BROWSER) throw new Error('No Chromium/Edge binary found for E2E.');
+const BROWSER = CHROME_PATHS.find(p => existsSync(p));
+if (!BROWSER) throw new Error('No Chromium/Chrome binary found for E2E.');
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -377,7 +376,7 @@ try {
   assert.equal(spSt.wallArrayLen, 0, 'Spectator must NEVER receive wall tiles');
 
   assert.equal(errors.length, 0, 'Runtime errors detected:\n' + errors.join('\n'));
-  console.log('PASS Gate 6 (Headless Edge E2E): 1280x800 OK, 390x844 2-row/4-tabs 0px OK, QR SVG OK, #ioDialog OK, corrupt-storage OK, de/ar RTL OK, BroadcastChannel P2P 4-tab SRA-136 privacy OK, offline file:// OK, 0 errors');
+  console.log('PASS Gate 6 (Headless Chrome E2E): 1280x800 OK, 390x844 2-row/4-tabs 0px OK, QR SVG OK, #ioDialog OK, corrupt-storage OK, de/ar RTL OK, BroadcastChannel P2P 4-tab SRA-136 privacy OK, offline file:// OK, 0 errors');
   desk.client.close(); mob.client.close(); off.client.close(); t1.client.close(); t2.client.close(); t3.client.close(); t4.client.close();
 } finally {
   try { proc.kill(); } catch { /* ignore */ }
