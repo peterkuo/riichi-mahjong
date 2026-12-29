@@ -58,7 +58,8 @@
           <!-- Compact Status Strip + Dora Indicators -->
           <div class="table-meta-bar">
             <span id="mobileModeTag" class="mobile-mode-tag" data-text="modeSolo">Solo vs AI</span>
-            <span id="ruleTag" class="rule-tag">Hanchan · Aka · Kuitan</span>
+            <button type="button" class="rule-tag" id="openingInfo" aria-haspopup="dialog" hidden></button>
+            <button type="button" id="ruleTag" class="rule-tag" aria-haspopup="dialog">Hanchan · Aka · Kuitan</button>
             <div class="dora-strip" id="doraStrip" aria-label="Dora indicators">
               <span class="dora-label" data-text="doraLabel">Dora</span>
               <span id="doraTiles" class="dora-tiles"></span>
@@ -301,6 +302,12 @@
   </dialog>
 
   <!-- Mode / Rules / P2P Dialog -->
+  <dialog id="pointNotice" class="modal-dialog" aria-labelledby="pointTitle">
+    <h2 id="pointTitle" data-text="pointTable">Table rules</h2>
+    <div class="point-terms" id="pointTerms"></div>
+    <button type="button" class="act-btn primary" id="pointAccept" data-text="pointOK">Confirm</button>
+  </dialog>
+
   <dialog id="modeDialog" class="modal-dialog wide" aria-labelledby="modeDialogTitle">
     <div class="dialog-head">
       <h2 id="modeDialogTitle" data-text="modeMenu">☰ Mode &amp; Rules</h2>
@@ -341,6 +348,8 @@
             </select>
           </div>
           <div id="p2pRoomInfo" class="p2p-room-info" hidden></div>
+          <button id="roomBegin" type="button" class="act-btn primary" hidden data-text="roomStart">Start</button>
+          <div id="roomWait" hidden data-text="waitHost"></div>
           <div class="p2p-leave-row" id="p2pLeaveRow" hidden>
             <button id="p2pInviteBtn" type="button" class="mini-btn primary-mini" data-text="inviteQr">Invite / QR</button>
             <button id="leaveToAiBtn" type="button" class="mini-btn" data-text="leaveToAi">Leave (AI Takeover)</button>
@@ -357,6 +366,19 @@
           <button type="button" class="seg-btn" data-preset="eastFast" data-text="presetEastFast">East Fast</button>
           <button type="button" class="seg-btn" data-preset="classicNoAka" data-text="presetClassic">No Aka/Open</button>
         </div>
+        <fieldset class="point-card" id="pointCard">
+          <legend data-text="pointTitle">Virtual points</legend>
+          <div class="point-picks" id="pointPicks">
+            <button type="button" data-values="25000" dir="ltr">25000</button>
+            <button type="button" data-values="30000" dir="ltr">30000</button>
+          </div>
+          <div class="point-fields">
+            <label><span data-text="pointStart"></span>
+              <input class="ctrl-select" id="points-startPts" type="number" inputmode="numeric" min="1000" max="99900" step="100" required dir="ltr" aria-describedby="pointPreview">
+            </label>
+          </div>
+          <output id="pointPreview" aria-live="polite"></output>
+        </fieldset>
         <div class="rules-grid">
           <label class="field-check"><span data-text="ruleLength">Game length</span>
             <select id="rLength" class="ctrl-select">

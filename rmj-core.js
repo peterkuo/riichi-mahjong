@@ -35,10 +35,17 @@
     classicNoAka: Object.assign({}, DEFAULT_RULES, { length: 'hanchan', akaDora: false, kuitan: false, headBump: true, abortiveDraws: false })
   };
 
+  function validTablePoint(key, value) {
+    if (!Number.isSafeInteger(value)) return false;
+    if (key === 'startPts') return value >= 1000 && value <= 99900 && value % 100 === 0;
+    return false;
+  }
+
   function normalizeRules(r) {
     const o = Object.assign({}, DEFAULT_RULES, r || {});
     o.length = o.length === 'east' ? 'east' : 'hanchan';
-    o.startPts = [25000, 30000].includes(Number(o.startPts)) ? Number(o.startPts) : 25000;
+    if (typeof o.startPts === 'string' && /^[0-9]+$/.test(o.startPts)) o.startPts = Number(o.startPts);
+    o.startPts = validTablePoint('startPts', o.startPts) ? o.startPts : DEFAULT_RULES.startPts;
     o.akaDora = Boolean(o.akaDora);
     o.kuitan = Boolean(o.kuitan);
     o.headBump = Boolean(o.headBump);
@@ -941,6 +948,36 @@
     };
   }
 
+  // Relative to East, seat order is counter-clockwise. The wall runs clockwise.
+  function wallOpening(dice, size, dealerSeat) {
+    if (!Array.isArray(dice) || dice.length !== 2 ||
+        !dice.every(n => Number.isInteger(n) && n >= 1 && n <= 6)) throw new RangeError('Invalid dice');
+    const total = dice.reduce((a, b) => a + b, 0);
+    const side = (total - 1) % 4;
+    const skip = total;
+    const stacks = size === 108 ? [14, 13, 14, 13] : Array(4).fill(size / 8);
+    let offset = 0;
+    for (let w = 0; w !== side; w = (w + 3) % 4) offset += stacks[w];
+    let first = side;
+    let index = skip;
+    while (index >= stacks[first]) {
+      index -= stacks[first];
+      first = (first + 3) % 4;
+    }
+    return {
+      dice: dice.slice(), side: (dealerSeat + side) % 4, skip,
+      firstSeat: (dealerSeat + first) % 4, firstStack: index + 1,
+      offset: ((offset + skip) * 2) % size
+    };
+  }
+
+  function cutWall(wall, opening) {
+    if (!opening) return wall;
+    return wall.slice(opening.offset).concat(wall.slice(0, opening.offset));
+  }
+
+
+
   function createNewHand(opts) {
     const o = opts || {};
     const rules = normalizeRules(o.rules);
@@ -953,7 +990,9 @@
     const seed = o.seed != null ? o.seed : Math.floor(Math.random() * 0xffffffff);
     const rng = createRng(seed);
 
-    const fullWall = o.wall ? o.wall.slice() : shuffleArray(T.buildDeckUids(), rng);
+    const uncut = o.wall ? o.wall.slice() : shuffleArray(T.buildDeckUids(), rng);
+    const opening = o.dice ? wallOpening(o.dice, uncut.length, dealerSeat) : null;
+    const fullWall = cutWall(uncut, opening);
     const players = [0, 1, 2, 3].map(makeInitialPlayer);
     const startPts = rules.startPts;
 
@@ -970,6 +1009,7 @@
     const state = {
       rules,
       seed,
+      opening,
       roundIndex,
       roundWind,
       dealerSeat,
@@ -1006,11 +1046,14 @@
     };
 
     // Deal 13 tiles per player (52 total)
-    for (let r = 0; r < 13; r++) {
+    // Older fixtures use the original one-at-a-time order. Live tables take two stacks at a time.
+    for (let taken = 0; taken < 13;) {
+      const packet = opening ? Math.min(4, 13 - taken) : 1;
       for (let off = 0; off < 4; off++) {
         const seat = (dealerSeat + off) % 4;
-        players[seat].hand.push(state.wall[state.wallStart++]);
+        for (let j = 0; j < packet; j++) players[seat].hand.push(state.wall[state.wallStart++]);
       }
+      taken += packet;
     }
     for (let s = 0; s < 4; s++) players[s].hand = T.sortTiles(players[s].hand);
 
@@ -1614,6 +1657,7 @@
       version: 1,
       rules: state.rules,
       seed: state.seed,
+      opening: state.opening || null,
       roundIndex: state.roundIndex,
       dealerSeat: state.dealerSeat,
       initialDealerSeat: state.initialDealerSeat,
@@ -1892,6 +1936,8 @@
     RULE_PRESETS,
     YAOCHU_TYPES,
     PUZZLES,
+    wallOpening,
+    validTablePoint,
     normalizeRules,
     detectPreset,
     encodeRules,

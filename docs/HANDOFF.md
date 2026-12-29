@@ -81,3 +81,7 @@ gh api -X POST repos/peterkuo/riichi-mahjong/pages -f "source[branch]=main" -f "
 ## 已知限制與下一步
 - 線上 P2P 跨裝置目前依賴 PeerJS 免費公共信令伺服器（WebRTC DataChannel 本身零伺服器）；離線版停用線上對戰。
 - 若需將 `riichi-mahjong` 納入 `webApps` 公開清單，於 Pages 上線後執行 `publish-app.mjs riichi-mahjong --publish --queue` 投遞。
+
+## v007 回歸檢查
+
+日麻支援每人自訂起始點數。以整百點為單位，保留原有符、翻、滿貫及莊閒支付。開房依本桌起始點數建立新局，牌譜保留原分值。新增連線抽位定莊、擲骰切牆、按墩發牌及牌譜紀錄。

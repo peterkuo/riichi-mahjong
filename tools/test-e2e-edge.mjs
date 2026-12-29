@@ -359,9 +359,10 @@ try {
   const g1St = await t2.client.eval(`window.RmjApp.getState()`);
   const g2St = await t3.client.eval(`window.RmjApp.getState()`);
   const spSt = await t4.client.eval(`window.RmjApp.getState()`);
-  assert.equal(g1St.p2pSeat, 1, 'Guest 1 must get seat 1');
-  assert.equal(g2St.p2pSeat, 2, 'Guest 2 must dynamically get seat 2 without collision');
-  assert.deepEqual(hSt.seatTypes, ['human', 'human', 'human', 'ai'], 'Host must track 3 humans + 1 AI backfill');
+  const drawnSeats = [0, g1St.p2pSeat, g2St.p2pSeat];
+  assert.equal(new Set(drawnSeats).size, 3, 'Three distinct human seats');
+  assert.ok(drawnSeats.every(n => Number.isInteger(n) && n >= 0 && n < 4));
+  assert.deepEqual(hSt.seatTypes, [0, 1, 2, 3].map(n => drawnSeats.includes(n) ? 'human' : 'ai'));
   assert.ok(g1St.ownValidTileCount >= 13, 'Guest 1 must see own hand');
   assert.ok(g2St.ownValidTileCount >= 13, 'Guest 2 must see own hand');
   assert.equal(g1St.otherConcealedNonMaskedCount, 0, 'Guest 1 must NEVER receive other players concealed tiles');
