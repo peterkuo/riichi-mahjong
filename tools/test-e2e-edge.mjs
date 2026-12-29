@@ -96,6 +96,34 @@ async function getJSON(u) {
   throw new Error('CDP endpoint timeout: ' + u);
 }
 
+// Check the actual random start before loading a player-dealer record for discard and layout tests.
+async function checkOpening(client) {
+  for (let i = 0; i < 80; i++) {
+    if (await client.eval(`Boolean(window.RmjApp?.getState().phase && document.querySelector('#playerHand .tile-btn'))`)) break;
+    await wait(100);
+  }
+  const start = await client.eval(`(() => {
+    const state = window.RmjApp.getState();
+    return { seat: state.dealerSeat, actual: state.handCount, count: document.querySelectorAll('#playerHand .tile-btn').length };
+  })()`);
+  assert.ok(Number.isInteger(start.seat) && start.seat >= 0 && start.seat < 4);
+  if (start.actual != null) assert.equal(start.count, start.actual);
+  assert.ok([13, 14].includes(start.count), "Invalid solo hand size");
+  if (start.seat === 0) assert.equal(start.count, 14);
+}
+
+async function loadDealerRecord(client) {
+  await checkOpening(client);
+  const dealer = await client.eval(`(() => {
+    const core = window.RmjCore;
+    const hand = core.createNewHand({ seed: 251, dealerSeat: 0, initialDealerSeat: 0 });
+    document.getElementById('ioTextarea').value = core.exportRecordText(hand);
+    document.getElementById('ioImportBtn').click();
+    return window.RmjApp.getState().dealerSeat;
+  })()`);
+  assert.equal(dealer, 0, 'Imported dealer must not be redrawn');
+}
+
 async function openTab(targetUrl) {
   const res = await fetch(`http://127.0.0.1:${debugPort}/json/new?${encodeURIComponent(targetUrl)}`, { method: 'PUT' });
   const info = await res.json();
@@ -124,6 +152,7 @@ try {
   watchErrors(desk.client, 'desktop');
   await desk.client.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
   await wait(500);
+  await loadDealerRecord(desk.client);
 
   const dOv = await desk.client.eval(`document.documentElement.scrollWidth - document.documentElement.clientWidth`);
   assert.ok(dOv <= 0, `Desktop 1280x800 horizontal overflow: ${dOv}px`);
@@ -288,7 +317,7 @@ try {
   await desk.client.eval(`window.localStorage.setItem('riichi-mahjong:state:v1', '{BAD-JSON');`);
   await desk.client.send('Page.reload', {});
   await wait(400);
-  assert.equal(await desk.client.eval(`document.querySelectorAll('#playerHand .tile-btn').length`), 14, 'App must recover from corrupt storage');
+  await checkOpening(desk.client);
 
   // Extreme locales: de & ar (RTL) zero overflow
   for (const lang of ['de', 'ar']) {
@@ -304,6 +333,7 @@ try {
   watchErrors(mob.client, 'mobile');
   await mob.client.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await wait(400);
+  await loadDealerRecord(mob.client);
   assert.equal(await mob.client.eval(`document.querySelectorAll('#playerHand .hand-row').length`), 2, 'Mobile must render 2-row hand');
   const mobHit = await mob.client.eval(`(() => {
     const btn = document.querySelector('#playerHand .tile-btn');
@@ -325,6 +355,7 @@ try {
   watchErrors(off.client, 'offline');
   await off.client.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
   await wait(400);
+  await loadDealerRecord(off.client);
   assert.equal(await off.client.eval(`document.querySelectorAll('#playerHand .tile-btn').length`), 14, 'offline.html must deal 14 tiles via file://');
   assert.ok(await off.client.eval(`document.getElementById('moreAppsLink')?.href.includes('webApps')`), 'R042 link retained in offline.html');
 

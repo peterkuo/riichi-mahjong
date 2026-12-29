@@ -1570,7 +1570,7 @@
       if (sraWall) extra.wall = sraWall;
     }
     extra.dice = rollDice();
-    extra.initialDealerSeat = playMode === 'solo' ? 0 : drawIndex(4);
+    extra.initialDealerSeat ??= drawIndex(4);
     state = C.createNewHand(extra);
     viewingSeat = playMode === 'p2p' ? p2pSeat : 0;
     syncScoresSnapshot();
@@ -1598,6 +1598,7 @@
       currentRoundProof = null;
     }
     extra.dice = rollDice();
+    if (state.matchOver) extra.initialDealerSeat = drawIndex(4);
     state = C.nextHand(state, extra);
     viewingSeat = playMode === 'p2p' ? p2pSeat : 0;
     syncScoresSnapshot();
@@ -1623,7 +1624,11 @@
     const base = /^https?:$/.test(location.protocol) ? (location.origin + location.pathname) : 'https://peterkuo.github.io/riichi-mahjong/';
     if (state.puzzleId) return base + '#puzzle=' + encodeURIComponent(state.puzzleId);
     let hash = '#rules=' + encodeURIComponent(C.encodeRules(state.rules));
-    if (includeSeed && state.seed) hash += '&seed=' + encodeURIComponent(String(state.seed));
+    if (includeSeed && state.seed) {
+      hash += '&seed=' + encodeURIComponent(String(state.seed));
+      hash += '&dealer=' + state.dealerSeat;
+      if (state.opening) hash += '&dice=' + state.opening.dice.join('');
+    }
     return base + hash;
   }
 
@@ -2421,8 +2426,17 @@
           C.normalizeRules(saved.rules).startPts === prefs.rules.startPts) {
         initOpts.scores = prefs.scoresSolo.slice();
       }
-      if (seed !== undefined) initOpts.seed = seed;
-      if (seed === undefined) initOpts.dice = rollDice();
+      if (seed === undefined) {
+        initOpts.initialDealerSeat = drawIndex(4);
+        initOpts.dice = rollDice();
+      } else {
+        // Old links with only a seed retain their original seat and wall order.
+        initOpts.seed = seed;
+        const dealer = params.get('dealer');
+        const dice = params.get('dice');
+        if (/^[0-3]$/.test(dealer)) initOpts.initialDealerSeat = Number(dealer);
+        if (/^[1-6]{2}$/.test(dice)) initOpts.dice = dice.split('').map(Number);
+      }
       state = C.createNewHand(initOpts);
     }
 
