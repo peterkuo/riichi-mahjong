@@ -74,14 +74,8 @@
               </div>
             </div>
           </div>
-          <button type="button" id="windGuide" class="wind-guide" aria-haspopup="dialog" hidden>
-            <span class="guide-kyoku"><strong id="guideRound"></strong><small id="guideHonba"></small></span>
-            <span class="guide-break"><b id="guideArrow" dir="ltr" aria-hidden="true"></b><span id="guideSide"></span></span>
-            <span class="guide-condition" data-text="windSet"></span>
-            <span id="guideBonuses" class="guide-bonuses"></span>
-          </button>
-          <!-- Compact Status Strip + Dora Indicators -->
           <div class="table-meta-bar">
+            <button type="button" id="windGuide" class="wind-guide" aria-haspopup="dialog" hidden></button>
             <span id="mobileModeTag" class="mobile-mode-tag" data-text="modeSolo">Solo vs AI</span>
             <button type="button" class="rule-tag" id="openingInfo" aria-haspopup="dialog" hidden></button>
             <button type="button" id="ruleTag" class="rule-tag" aria-haspopup="dialog">Hanchan · Aka · Kuitan</button>
@@ -101,12 +95,14 @@
               <span class="seat-role" id="seat2Role">AI</span>
               <span class="seat-dealer" id="seat2Dealer" hidden></span>
               <span class="seat-riichi" id="seat2Riichi" hidden></span>
+              <span class="seat-break" id="seat2Break" hidden></span>
               <span class="seat-score" id="seat2Score" dir="ltr">25000</span>
             </div>
             <div class="seat-extras">
               <div class="seat-melds" id="seat2Melds"></div>
             </div>
             <div class="seat-backs" id="seat2Backs" aria-hidden="true"></div>
+            <span id="seat2BackCount" class="seat-back-count" aria-hidden="true"></span>
             <div id="seat2Callout" class="seat-callout pos-2" hidden aria-hidden="true"></div>
           </div>
 
@@ -119,6 +115,7 @@
                 <span class="seat-role" id="seat1Role">AI</span>
                 <span class="seat-dealer" id="seat1Dealer" hidden></span>
                 <span class="seat-riichi" id="seat1Riichi" hidden></span>
+                <span class="seat-break" id="seat1Break" hidden></span>
                 <span class="seat-score" id="seat1Score" dir="ltr">25000</span>
               </div>
               <div class="seat-melds" id="seat1Melds"></div>
@@ -137,11 +134,11 @@
                   <div id="compassWall" class="compass-wall" dir="ltr">69</div>
                   <div id="sticksMeta" class="compass-sticks" dir="ltr">0H · 0R</div>
                   <div id="turnBanner" class="turn-banner" role="status" aria-live="polite">Your turn</div>
+                  <div id="discardPop" class="discard-pop" hidden aria-hidden="true"></div>
                 </div>
                 <div id="river3" class="river river-right" data-river-seat="3" aria-label="East discards"></div>
               </div>
               <div id="river0" class="river river-bottom" data-river-seat="0" aria-label="Your discards"></div>
-              <div id="discardPop" class="discard-pop" hidden aria-hidden="true"></div>
             </div>
 
             <div id="seat3" class="seat seat-side seat-left" data-seat="3">
@@ -151,6 +148,7 @@
                 <span class="seat-role" id="seat3Role">AI</span>
                 <span class="seat-dealer" id="seat3Dealer" hidden></span>
                 <span class="seat-riichi" id="seat3Riichi" hidden></span>
+                <span class="seat-break" id="seat3Break" hidden></span>
                 <span class="seat-score" id="seat3Score" dir="ltr">25000</span>
               </div>
               <div class="seat-melds" id="seat3Melds"></div>
@@ -188,6 +186,7 @@
                 <span class="seat-role" id="seat0Role">Human</span>
                 <span class="seat-dealer" id="seat0Dealer" hidden></span>
                 <span class="seat-riichi" id="seat0Riichi" hidden></span>
+                <span class="seat-break" id="seat0Break" hidden></span>
                 <span class="seat-score" id="seat0Score" dir="ltr">25000</span>
               </div>
               <span id="furitenBadge" class="furiten-badge" hidden data-text="furitenBadge">FURITEN</span>
@@ -200,7 +199,6 @@
 
             <!-- Action Row -->
             <div class="hand-actions">
-              <button id="discardBtn" type="button" class="act-btn primary" data-text="discard">Discard</button>
               <button id="tsumoBtn" type="button" class="act-btn win-btn" hidden data-text="tsumo">Tsumo</button>
               <button id="riichiBtn" type="button" class="act-btn riichi-btn" hidden data-text="riichi">Riichi</button>
               <button id="kongSelfBtn" type="button" class="act-btn" hidden data-text="kong">Kan</button>

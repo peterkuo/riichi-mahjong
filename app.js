@@ -508,6 +508,42 @@
     renderRoundResult();
     renderToolbarState();
     renderPuzzleBanner();
+    if (!riverFrame) riverFrame = requestAnimationFrame(() => {
+      riverFrame = 0;
+      fitRivers();
+    });
+  }
+
+  // One scale for all four rivers. Top and bottom span the full width,
+  // while the two side stacks share their row with the compass.
+  let riverFrame = 0;
+  function fitRivers() {
+    const arena = document.querySelector('.center-arena');
+    if (!arena.clientHeight) return;
+    const hubHeight = arena.querySelector('.compass-hub').getBoundingClientRect().height;
+    const full = $('river0').getBoundingClientRect().width;
+    const side = Math.min($('river1').getBoundingClientRect().width, $('river3').getBoundingClientRect().width);
+    const box = getComputedStyle(arena);
+    const height = arena.clientHeight - 2 * (parseFloat(box.paddingTop) + parseFloat(box.rowGap)) - 1;
+    const gap = parseFloat(getComputedStyle($('river0')).columnGap);
+    const counts = [0, 1, 2, 3].map(i => $('river' + i).childElementCount);
+    const cap = innerWidth < 960 ? 26 : Math.min(42, Math.max(33, innerWidth * .0285));
+    let width = Math.floor(Math.min(cap, side));
+    function stack(n, space) {
+      const columns = Math.min(6, Math.max(1, Math.floor((space + gap) / (width + gap))));
+      const rows = Math.ceil(n / columns);
+      return rows * (width * 4 / 3 + gap) - (rows ? gap : 0);
+    }
+    for (; width > 1; width--) {
+      const middle = Math.max(hubHeight, stack(Math.max(counts[1], counts[3]), side));
+      if (stack(counts[0], full) + middle + stack(counts[2], full) <= height) break;
+    }
+    // Each Japanese discard row holds at most six tiles, including a sideways declaration.
+    for (const [key,space] of [['full',full],['side',side]]) {
+      const columns = Math.min(6, Math.max(1, Math.floor((space + gap) / (width + gap))));
+      arena.style.setProperty('--river-' + key, String(columns));
+    }
+    arena.style.setProperty('--river-size', width + 'px');
   }
 
   function renderMetaBar() {
@@ -718,6 +754,9 @@
       const roleEl = $('seat' + rel + 'Role'); if (roleEl) roleEl.textContent = isHumanSeat(seat) ? t('human') : t('ai') + ' Lv.' + (playMode === 'solo' ? prefs.aiLevel : seatLevels[seat]);
       const dEl = $('seat' + rel + 'Dealer'); if (dEl) { dEl.hidden = seat !== state.dealerSeat; dEl.textContent = t('dealerMark'); }
       const rEl = $('seat' + rel + 'Riichi'); if (rEl) rEl.hidden = !pl.riichi;
+      const marker = $('seat' + rel + 'Break');
+      marker.hidden = state.phase === 'opening' || state.opening?.side !== seat;
+      marker.textContent = marker.hidden ? '' : t('guideBreak');
       const scEl = $('seat' + rel + 'Score'); if (scEl) scEl.textContent = String(state.scores[seat]);
 
       const chipOwner = $('seat' + rel);
@@ -860,7 +899,6 @@
     }
 
     // Action buttons
-    const dBtn = $('discardBtn'); if (dBtn) dBtn.disabled = !myTurn || selectedTileUid == null;
     const tBtn = $('tsumoBtn'); if (tBtn) tBtn.hidden = !selfActions.some(a => a.type === 'tsumo');
     const rBtn = $('riichiBtn');
     if (rBtn) {
@@ -2256,13 +2294,8 @@
     const lang = getActiveLang();
     const title = zh || lang === 'ja' ? windLabel(round) + '一二三四'[state.roundIndex % 4] + '局' : roundTitle();
     const honba = state.honba + (lang === 'zh-CN' ? ' 本场' : zh || lang === 'ja' ? ' 本場' : 'H');
-    $('guideHonba').textContent = honba;
     const wall = rel === null ? t('guideBreak') + (zh ? '未知' : ' —') : (zh ? pos : '') + t('guideBreak');
-    $('guideRound').textContent = title;
-    $('guideArrow').textContent = rel === null ? '' : '↓→↑←'[rel];
-    $('guideSide').textContent = wall;
-
-    const bonuses = $('guideBonuses');
+    guide.textContent = title;
     const unit = zh ? '翻' : getActiveLang() === 'ja' ? '翻' : '';
     const points = 1;
     const winds = [[round, t('guideRound'), points]];
@@ -2271,28 +2304,10 @@
     } else if (seat !== null) {
       winds.push([seat, t('guideSeat'), points]);
     }
-    const key = JSON.stringify([getActiveLang(), winds]);
-    if (bonuses.dataset.key !== key) {
-      bonuses.dataset.key = key;
-      bonuses.replaceChildren();
-      for (const [wind, label, n] of winds) {
-        const group = document.createElement('span');
-        group.className = 'wind-bonus';
-        const tile = document.createElement('b');
-        tile.textContent = windLabel(wind);
-        const caption = document.createElement('span');
-        caption.textContent = label;
-        const value = document.createElement('strong');
-        value.dir = 'ltr';
-        value.textContent = '+' + n + unit;
-        group.append(tile, caption, value);
-        bonuses.append(group);
-      }
-    }
     const breakInfo = zh || rel === null ? wall : wall + ' ' + pos;
     const detail = winds.map(([w, label, n]) => label + ' ' + windLabel(w) + ' +' + n + unit).join(' · ');
-    guide.title = title + ' · ' + honba + ' · ' + breakInfo + '\n' + t('windSet') + ' · ' + detail;
-    guide.setAttribute('aria-label', guide.title);
+    guide.dataset.details = title + ' · ' + honba + ' · ' + breakInfo + '\n' + t('windSet') + ' · ' + detail;
+    guide.setAttribute('aria-label', guide.dataset.details);
   }
 
   function renderOpening() {
@@ -2341,6 +2356,9 @@
 
   function bindTablePoints() {
     bindOpening();
+    const riverObserver = new ResizeObserver(fitRivers);
+    riverObserver.observe(document.querySelector('.center-arena'));
+    riverObserver.observe(document.querySelector('.compass-hub'));
     $('ruleTag').addEventListener('click', () => { if (state) showPointDetails(state.rules); });
     const changed = () => {
       updatePointPreview();
@@ -2376,7 +2394,7 @@
 
   function showPointDetails(rules) {
     const guide = $('windGuide');
-    const summary = guide.hidden ? '' : guide.title + '\n\n';
+    const summary = guide.hidden ? '' : guide.dataset.details + '\n\n';
     $('pointTerms').textContent = summary + (openingText() ? openingText() + '\n\n' : '') + pointFields.map(key => {
       const label = $('points-' + key).labels[0].querySelector('span').textContent;
       return label + ' ' + rules[key];
@@ -2467,10 +2485,6 @@
     $('mEvalBtn')?.addEventListener('click', toggleEval);
     $('evalStatusTag')?.addEventListener('click', toggleEval);
 
-    $('discardBtn')?.addEventListener('click', () => {
-      if (selectedTileUid == null) { showToast(t('selectFirst')); return; }
-      executeHumanDiscard(selectedTileUid);
-    });
     $('tsumoBtn')?.addEventListener('click', () => executeSelfAction('tsumo'));
     $('riichiBtn')?.addEventListener('click', () => {
       riichiArmed = !riichiArmed;
@@ -2554,6 +2568,9 @@
       if (!imp.ok) { $('ioStatus').textContent = t('ioError'); return; }
       cancelPendingTimers();
       state = imp.state; resultDismissed = false; viewingSeat = 0; selectedTileUid = null; hintedTileUid = null; riichiArmed = false;
+      // Never carry the previous discard overlay into an imported position.
+      lastVisualRoundKey = '';
+      syncVisualCuesFromState();
       $('ioStatus').textContent = t('ioLoaded');
       $('ioDialog').close();
       renderAll();

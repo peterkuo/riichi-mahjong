@@ -560,18 +560,20 @@ html[data-felt="linen"] .center-arena { background: rgba(255, 255, 255, 0.25); }
 }
 .river {
   display: grid;
-  grid-template-columns: repeat(6, 24px);
+  grid-template-columns: repeat(var(--river-full, 6), var(--river-size, 24px));
   gap: 2px;
-  align-content: start;
+  align-content: center;
   justify-content: center;
-  min-height: 28px;
-  overflow: hidden;
+  min-height: 0;
+  min-width: 0;
 }
-.river-top, .river-bottom { min-height: 30px; }
-.river-left, .river-right { align-content: center; max-height: 165px; }
+.river-top, .river-bottom { flex: none; }
+.river-left, .river-right {
+  grid-template-columns: repeat(var(--river-side, 3), var(--river-size, 24px));
+}
 .river-tile {
   position: relative;
-  width: 100%;
+  width: var(--river-size, 24px);
   aspect-ratio: 3 / 4;
   transition: transform 0.12s, outline 0.12s;
 }
@@ -682,8 +684,7 @@ html[data-felt="linen"] .river-tile.claimed {
   100% { opacity: 1; scale: 1; }
 }
 .river-tile.riichi-turn {
-  transform: rotate(90deg);
-  margin: 0 4px;
+  transform: rotate(90deg) scale(.75);
   outline: 1.5px solid #e06a5c;
   border-radius: 3px;
 }
@@ -1258,13 +1259,10 @@ html[dir="rtl"] .result-close-btn { right: auto; left: 8px; }
   .seat-riichi { width: 18px; height: 6px; }
   .table-mid { grid-template-columns: 72px minmax(0, 1fr) 72px; gap: 3px; }
   .seat-backs.vertical { display: none; }
-  .seat-back-count { display: inline-flex; }
+  .seat-side .seat-back-count { display: inline-flex; }
   .mj-svg.mj-mini-back, .mj-mini-back { width: 10px; height: 14px; }
   .dora-tiles .mj-tile-sm { width: 18px; height: 24px; }
   .mj-tile-sm { width: 24px; height: 32px; }
-  .river-top, .river-bottom { grid-template-columns: repeat(6, minmax(0, 26px)); }
-  .river-left, .river-right { grid-template-columns: repeat(3, minmax(0, 24px)); gap: 1px; max-height: 175px; overflow-y: auto; }
-  .river-tile { width: 100%; height: auto; aspect-ratio: 3 / 4; }
   .compass-hub { min-width: 56px; max-width: 76px; padding: 3px 4px; }
   .compass-wind { font-size: 0.86rem; }
   .compass-wall { font-size: 0.64rem; }
@@ -1341,8 +1339,6 @@ html[dir="rtl"] .result-close-btn { right: auto; left: 8px; }
   .mj-svg.mj-mini-back, .mj-mini-back { width: 16px; height: 22px; }
   .seat-backs.vertical { max-width: 152px; }
   .table-mid { grid-template-columns: minmax(112px, 168px) minmax(0, 1fr) minmax(112px, 168px); gap: 6px; }
-  .river { grid-template-columns: repeat(6, minmax(0, clamp(30px, 2.7vw, 40px))); gap: 2px; }
-  .river-left, .river-right { max-height: 260px; overflow-y: auto; }
   .compass-hub { min-width: 90px; max-width: 128px; padding: 7px 9px; }
   .discard-pop-tile { width: 64px; height: 86px; }
   .callout-meld .meld-tile { width: 42px; height: 56px; }
@@ -1523,96 +1519,53 @@ button.rule-tag { display: block; min-width: 0; max-width: 46%; white-space: now
 .throw-seat { z-index: 1; }
 #throwRack1 i:nth-child(8), #throwRack3 i:nth-child(8) { margin-right: min(15cqh, 72px); }
 
-/* Keep the round, break and scoring winds visible from each player's seat. */
+/* The round shares the status strip. The wall break follows the seat. */
 .wind-guide {
-  --guide-gold: #ffdb88;
-  display: flex;
   flex: none;
-  align-items: center;
-  gap: clamp(12px, 2vw, 32px);
-  width: 100%;
-  min-height: 52px;
-  padding: 6px 16px;
-  color: var(--felt-ink);
-  background: var(--felt-chip);
-  border: 1px solid var(--felt-border);
-  border-radius: 9px;
+  background: none;
+  border: 0;
+  padding: 0 3px;
+  font-size: 1.17rem;
+  font-weight: 800;
+  color: #ffdf91;
   cursor: pointer;
   white-space: nowrap;
-  font-size: .98rem;
-  line-height: 1.15;
 }
-html[data-felt="linen"] .wind-guide { --guide-gold: #7c4304; }
-.wind-guide:is(:hover, :focus-visible) { border-color: var(--guide-gold); }
-#guideRound { font-size: 1.38rem; font-weight: 800; color: var(--guide-gold); }
-.guide-break, .guide-bonuses { display: flex; align-items: center; }
-.guide-break { gap: .38em; font-weight: 700; }
-#guideArrow { color: var(--guide-gold); font: bold 1.5em/1 system-ui, sans-serif; }
-.guide-condition { margin-inline-start: auto; font-size: .83rem; color: var(--felt-muted); }
-.guide-bonuses { gap: 20px; }
-.wind-bonus {
-  display: grid;
-  align-items: center;
-  grid-template-columns: auto auto;
-  text-align: start;
-  column-gap: 7px;
-}
-.wind-bonus b {
-  display: grid;
-  place-items: center;
-  grid-row: 1 / 3;
-  width: 30px;
-  height: 36px;
-  font-size: 1.26rem;
-  color: #183d34;
-  background: #fffaf0;
+html[data-felt="linen"] .wind-guide { color: #794700; }
+.seat-break {
+  padding: 1px 5px;
+  font-weight: 800;
   border-radius: 5px;
-  box-shadow: 0 2px 0 #b8ac90;
+  background: #ffdf91;
+  color: #39301a;
+  white-space: nowrap;
+  font-size: .72rem;
 }
-.wind-bonus span { color: var(--felt-muted); font-size: .78rem; font-weight: 600; }
-.wind-bonus strong { color: var(--guide-gold); font-size: 1.05rem; font-weight: 800; }
-@media (max-width: 1120px) {
-  .guide-condition { display: none; }
-  .guide-bonuses { margin-inline-start: auto; }
+.seat-side .seat-chip { flex-wrap: wrap; justify-content: center; }
+.seat-side .seat-break { order: 1; }
+.hand-actions:not(:has(button:not([hidden]))) { display: none; }
+@media (max-width: 959px) {
+  .wind-guide { font-size: 1rem; }
+  .seat-chip { row-gap: 2px; }
+  .seat-side .seat-chip { border-radius: 10px; padding-inline: 3px; }
+  .seat-side .seat-break { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  .center-arena { padding: 3px; gap: 2px; }
+  .river-mid-row { gap: 2px; }
+  .river { gap: 1px; }
 }
-@media (max-width: 600px) {
-  .wind-guide { min-height: 46px; padding: 4px 8px; gap: 10px; font-size: .88rem; }
-  #guideRound { font-size: 1.08rem; }
-  .guide-break { gap: 2px; }
-  .guide-bonuses { gap: 12px; }
-  .wind-bonus { column-gap: 4px; }
-  .wind-bonus b { width: 25px; height: 31px; font-size: 1.1rem; }
-  .wind-bonus span { font-size: .73rem; }
-  .wind-bonus strong { font-size: .92rem; }
-}
-@media (max-width: 374px) {
-  .wind-guide { padding-inline: 5px; gap: 6px; font-size: .79rem; }
-  #guideRound { font-size: .96rem; }
-  .guide-bonuses { gap: 7px; }
-  .wind-bonus b { width: 22px; height: 29px; font-size: 1rem; }
-  .wind-bonus strong { font-size: .81rem; }
+@media (max-width: 540px), (max-width: 959px) and (max-height: 550px) {
+  #openingInfo { display: none; }
 }
 
-.guide-kyoku { display: grid; gap: 1px; text-align: start; }
-#guideHonba { font-size: .74rem; font-weight: 700; color: var(--felt-muted); }
-
-/* Short landscape windows need room for both the guide and the action row. */
-@media (min-width: 560px) and (max-width: 959px) and (max-height: 600px) {
-  .table-felt { gap: 2px; }
-  .wind-guide { min-height: 39px; padding: 3px 10px; }
-  #guideRound { font-size: 1rem; }
-  .wind-bonus b { width: 24px; height: 29px; font-size: 1rem; }
-  .wind-bonus span { font-size: .68rem; }
-  .wind-bonus strong { font-size: .86rem; }
-  .self-zone { gap: 2px; }
-  .player-hand { flex-direction: row; align-items: flex-end; min-height: 0; gap: 2px; padding: 6px 0 1px; }
-  .player-hand .hand-row { display: contents; }
-  .player-hand .tile-btn { height: auto; width: 37px; flex: 0 1 37px; aspect-ratio: 3 / 4; }
-  .tile-preview-strip:empty { display: none; }
-  .seat-top { flex-direction: row; justify-content: center; align-items: center; }
-  .seat-top .seat-backs { display: none; }
-  .mj-tile-sm { width: 19px; height: 25px; }
-  .mobile-quick-bar .mq-btn, .hand-actions .act-btn { min-height: 34px; }
+/* Keep the hand at the bottom without reserving a row for a discard button. */
+@media (min-width: 960px) {
+  .self-zone {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .hand-actions { grid-area: 1 / 2; }
+  .tile-preview-strip, .player-hand { grid-column: 1 / -1; }
 }
 @media (max-width: 480px) {
   .table-meta-bar .mobile-mode-tag { flex: none; max-width: 52px; padding-inline: 4px; }
@@ -1624,9 +1577,9 @@ html[data-felt="linen"] .wind-guide { --guide-gold: #7c4304; }
   .table-meta-bar .dora-tiles .mj-tile-sm { width: 16px; height: 22px; }
 }
 
+
 /* Keep long rivers in their own grid row, away from claim hit targets. */
 .table-mid, .river-mid-row { grid-template-rows: minmax(0, 1fr); }
-.river-left, .river-right { max-height: 100%; overflow-y: auto; }
 .table-felt:has(.claim-bar:not([hidden])) .table-mid { overflow: clip; }
 .claim-bar, .chi-picker {
   position: relative;
@@ -1639,28 +1592,59 @@ html[data-felt="linen"] .wind-guide { --guide-gold: #7c4304; }
   .table-felt:has(.claim-bar:not([hidden])) :is(.tile-preview-strip, .hand-actions) { display: none; }
 }
 @media (max-width: 959px) and (max-height: 700px) {
-  .table-felt:has(.claim-bar:not([hidden])) :is(.mobile-quick-bar, .seat-top .seat-backs) { display: none; }
-  .table-felt:has(.claim-bar:not([hidden])) .seat-top { flex-direction: row; justify-content: center; }
+  .table-felt:has(.claim-bar:not([hidden])) .mobile-quick-bar { display: none; }
+  .seat-top { flex-direction: row; justify-content: center; }
+  .seat-top .seat-backs { display: none; }
+  #seat2BackCount { display: inline-flex; flex-shrink: 0; }
+  .seat-top .seat-chip { flex-shrink: 0; }
+  .seat-top .seat-extras { min-width: 0; }
+  .seat-top .mj-tile-sm { width: 18px; height: 24px; }
+  .table-mid { grid-template-columns: 60px minmax(0, 1fr) 60px; }
+  .seat-side .mj-tile-sm { width: 16px; height: 21px; }
+  .seat-side .seat-name { display: none; }
+  .seat-side .seat-chip { gap: 2px; }
+  .compass-hub { min-width: 42px; max-width: 50px; padding: 3px 2px; }
+  .compass-wind { font-size: .74rem; }
+  .tile-preview-strip:empty { display: none; }
   .table-felt:has(.claim-bar:not([hidden])) .seat-extras { min-width: 0; overflow-x: auto; flex-wrap: nowrap; }
   .table-felt:has(.claim-bar:not([hidden])) .seat-extras > div { flex-wrap: nowrap; }
-  .table-felt:has(.claim-bar:not([hidden])) .river-mid-row { min-height: 42%; overflow: clip; }
 }
-@media (min-width: 560px) and (max-width: 959px) and (max-height: 550px) {
-  .wind-guide { padding-inline: 4px; gap: 5px; min-height: 38px; overflow-x: auto; }
-  .guide-bonuses { gap: 6px; }
-  .wind-bonus { column-gap: 3px; }
-  .table-meta-bar { overflow-x: auto; }
-  /* Reserve one side for the full hand on short landscape screens. */
-  .table-felt:has(.claim-bar:not([hidden])) { padding-right: 49%; }
-  .table-felt:has(.claim-bar:not([hidden])) :is(.self-zone, .chi-picker) {
+@media (min-width: 560px) and (max-width: 959px) and (max-height: 600px) {
+  /* Leave the full left column for the four rivers, even before a claim. */
+  .table-felt { gap: 2px; }
+  .table-meta-bar { gap: 3px; }
+  .table-meta-bar .rule-tag { flex: 1; }
+  #openingInfo { display: none; }
+  .table-felt:has(.throw-stage[hidden]) { padding-right: 49%; }
+  .table-felt:has(.throw-stage[hidden]) :is(.self-zone, .mobile-quick-bar, .chi-picker) {
     position: absolute;
     right: 5px;
     width: calc(49% - 10px);
   }
-  .chi-picker { top: 5px; }
-  .self-zone { bottom: 6px; }
-  .table-felt:has(.claim-bar:not([hidden])) .player-hand { flex-direction: column; }
-  .table-felt:has(.claim-bar:not([hidden])) .hand-row { display: flex; }
+  .self-zone { bottom: 6px; gap: 2px; }
+  .player-hand { min-height: 0; gap: 3px; padding: 6px 0 1px; }
+  .player-hand .tile-btn { height: min(52px, 12vh); }
+  .hand-actions .act-btn { min-height: 40px; }
+  .tile-preview-strip:empty { display: none; }
+  .seat-callout.pos-0 { top: 0; bottom: auto; }
+  .table-felt:has(.throw-stage[hidden]) :is(.mobile-quick-bar, .chi-picker) { top: 5px; }
+  .table-felt:has(.chi-picker:not([hidden])) .mobile-quick-bar { display: none; }
+}
+@media (min-width: 560px) and (max-width: 959px) and (max-height: 360px) {
+  .self-zone .tile-preview-strip { display: none; }
+  .self-zone .mj-tile-sm { width: 17px; height: 23px; }
+  .self-zone .tile-btn { height: 34px; }
+  .hand-actions .act-btn { min-height: 34px; }
+  .table-meta-bar .mobile-mode-tag, .dora-label { display: none; }
+  .table-meta-bar .dora-tiles .mj-tile-sm { width: 14px; height: 19px; }
+}
+@media (min-width: 560px) and (max-width: 720px) and (max-height: 390px) {
+  .table-mid { grid-template-columns: 50px minmax(0, 1fr) 50px; }
+  .seat-side .seat-back-count { font-size: .6rem; }
+  .seat-side .mj-tile-sm { width: 13px; height: 17px; }
+  .compass-wind { display: none; }
+  .compass-sticks { font-size: .55rem; }
+  .compass-hub { min-width: 34px; max-width: 40px; }
 }
 @media (max-width: 959px) and (max-height: 610px) {
   .claim-bar:has(.claim-btn:nth-of-type(4)) {
@@ -1671,11 +1655,33 @@ html[data-felt="linen"] .wind-guide { --guide-gold: #7c4304; }
     padding-inline: 3px;
     font-size: .78rem;
   }
-  .table-felt:has(.claim-bar:not([hidden])) .discard-pop {
-    flex-direction: row;
+  .table-felt:has(.claim-bar:not([hidden])) .discard-pop-tile { width: 33px; height: 44px; }
+  .table-felt:has(.claim-bar:not([hidden])) .discard-pop-label { display: none; }
+}
+@media (max-width: 959px) {
+  /* Hold the enlarged discard in the middle, clear of both rivers and the claim controls. */
+  .table-felt:has(.claim-bar:not([hidden])) .compass-hub:has(#discardPop:not([hidden])) {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .table-felt:has(.claim-bar:not([hidden])) .compass-hub:has(#discardPop:not([hidden])) > :not(#discardPop) {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .table-felt:has(.claim-bar:not([hidden])) #discardPop {
+    position: static;
+    transform: none;
     padding: 2px;
   }
-  .table-felt:has(.claim-bar:not([hidden])) .discard-pop-tile { width: 33px; height: 44px; }
+}
+@media (max-height: 360px) and (max-width: 959px) {
+  .claim-bar { padding-block: 1px; }
+  .table-felt:has(.claim-bar:not([hidden])) .discard-pop-tile { width: 27px; height: 36px; }
+  .table-felt:has(.claim-bar:not([hidden])) .center-arena { padding: 1px; gap: 1px; }
 }
 </style>
 </head>
@@ -1724,14 +1730,8 @@ html[data-felt="linen"] .wind-guide { --guide-gold: #7c4304; }
               </div>
             </div>
           </div>
-          <button type="button" id="windGuide" class="wind-guide" aria-haspopup="dialog" hidden>
-            <span class="guide-kyoku"><strong id="guideRound"></strong><small id="guideHonba"></small></span>
-            <span class="guide-break"><b id="guideArrow" dir="ltr" aria-hidden="true"></b><span id="guideSide"></span></span>
-            <span class="guide-condition" data-text="windSet"></span>
-            <span id="guideBonuses" class="guide-bonuses"></span>
-          </button>
-          <!-- Compact Status Strip + Dora Indicators -->
           <div class="table-meta-bar">
+            <button type="button" id="windGuide" class="wind-guide" aria-haspopup="dialog" hidden></button>
             <span id="mobileModeTag" class="mobile-mode-tag" data-text="modeSolo">Solo vs AI</span>
             <button type="button" class="rule-tag" id="openingInfo" aria-haspopup="dialog" hidden></button>
             <button type="button" id="ruleTag" class="rule-tag" aria-haspopup="dialog">Hanchan · Aka · Kuitan</button>
@@ -1751,12 +1751,14 @@ html[data-felt="linen"] .wind-guide { --guide-gold: #7c4304; }
               <span class="seat-role" id="seat2Role">AI</span>
               <span class="seat-dealer" id="seat2Dealer" hidden></span>
               <span class="seat-riichi" id="seat2Riichi" hidden></span>
+              <span class="seat-break" id="seat2Break" hidden></span>
               <span class="seat-score" id="seat2Score" dir="ltr">25000</span>
             </div>
             <div class="seat-extras">
               <div class="seat-melds" id="seat2Melds"></div>
             </div>
             <div class="seat-backs" id="seat2Backs" aria-hidden="true"></div>
+            <span id="seat2BackCount" class="seat-back-count" aria-hidden="true"></span>
             <div id="seat2Callout" class="seat-callout pos-2" hidden aria-hidden="true"></div>
           </div>
 
@@ -1769,6 +1771,7 @@ html[data-felt="linen"] .wind-guide { --guide-gold: #7c4304; }
                 <span class="seat-role" id="seat1Role">AI</span>
                 <span class="seat-dealer" id="seat1Dealer" hidden></span>
                 <span class="seat-riichi" id="seat1Riichi" hidden></span>
+                <span class="seat-break" id="seat1Break" hidden></span>
                 <span class="seat-score" id="seat1Score" dir="ltr">25000</span>
               </div>
               <div class="seat-melds" id="seat1Melds"></div>
@@ -1787,11 +1790,11 @@ html[data-felt="linen"] .wind-guide { --guide-gold: #7c4304; }
                   <div id="compassWall" class="compass-wall" dir="ltr">69</div>
                   <div id="sticksMeta" class="compass-sticks" dir="ltr">0H · 0R</div>
                   <div id="turnBanner" class="turn-banner" role="status" aria-live="polite">Your turn</div>
+                  <div id="discardPop" class="discard-pop" hidden aria-hidden="true"></div>
                 </div>
                 <div id="river3" class="river river-right" data-river-seat="3" aria-label="East discards"></div>
               </div>
               <div id="river0" class="river river-bottom" data-river-seat="0" aria-label="Your discards"></div>
-              <div id="discardPop" class="discard-pop" hidden aria-hidden="true"></div>
             </div>
 
             <div id="seat3" class="seat seat-side seat-left" data-seat="3">
@@ -1801,6 +1804,7 @@ html[data-felt="linen"] .wind-guide { --guide-gold: #7c4304; }
                 <span class="seat-role" id="seat3Role">AI</span>
                 <span class="seat-dealer" id="seat3Dealer" hidden></span>
                 <span class="seat-riichi" id="seat3Riichi" hidden></span>
+                <span class="seat-break" id="seat3Break" hidden></span>
                 <span class="seat-score" id="seat3Score" dir="ltr">25000</span>
               </div>
               <div class="seat-melds" id="seat3Melds"></div>
@@ -1838,6 +1842,7 @@ html[data-felt="linen"] .wind-guide { --guide-gold: #7c4304; }
                 <span class="seat-role" id="seat0Role">Human</span>
                 <span class="seat-dealer" id="seat0Dealer" hidden></span>
                 <span class="seat-riichi" id="seat0Riichi" hidden></span>
+                <span class="seat-break" id="seat0Break" hidden></span>
                 <span class="seat-score" id="seat0Score" dir="ltr">25000</span>
               </div>
               <span id="furitenBadge" class="furiten-badge" hidden data-text="furitenBadge">FURITEN</span>
@@ -1850,7 +1855,6 @@ html[data-felt="linen"] .wind-guide { --guide-gold: #7c4304; }
 
             <!-- Action Row -->
             <div class="hand-actions">
-              <button id="discardBtn" type="button" class="act-btn primary" data-text="discard">Discard</button>
               <button id="tsumoBtn" type="button" class="act-btn win-btn" hidden data-text="tsumo">Tsumo</button>
               <button id="riichiBtn" type="button" class="act-btn riichi-btn" hidden data-text="riichi">Riichi</button>
               <button id="kongSelfBtn" type="button" class="act-btn" hidden data-text="kong">Kan</button>
@@ -2223,7 +2227,7 @@ SOFTWARE.</pre></details>
   <!-- Non-shifting Top-Layer Manual Popover Toast -->
   <div id="appToast" class="app-toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v010';
+const RELEASE = 'v011';
 </script>
 <script>
 'use strict';
@@ -2326,7 +2330,7 @@ const messages = {
     "yourTurn": "Your turn",
     "seatTurn": "{name}’s turn",
     "waitingClaim": "Choose action",
-    "tapAgainToDiscard": "Tap again or press Discard",
+    "tapAgainToDiscard": "Tap the same tile again to discard",
     "riichiArmed": "Riichi armed — pick a tenpai discard",
     "riichiCancel": "Cancel Riichi",
     "roundComplete": "Hand Complete",
@@ -2403,7 +2407,7 @@ const messages = {
     "shareDesc": "Scan the QR code or copy the link to share the rules or WWYD puzzle.",
     "cryptoVerified": "SRA wall verified ({n} tiles)",
     "cryptoFailed": "SRA verification failed!",
-    "helpPlay": "**Playing & Anti-Misclick.** Tap a tile once to raise it and highlight matching river tiles; tap again or press **Discard** to play. Riichi turns your discard sideways.",
+    "helpPlay": "**Playing & Anti-Misclick.** Tap a tile once to raise it and highlight matching river tiles; tap the same tile again to discard. Riichi turns your discard sideways.",
     "helpFuriten": "**Strict Furiten.** If your own river holds any wait, you skip a Ron (same-turn), or skip a Ron after Riichi (permanent), you may only win by **Tsumo**.",
     "helpUndo": "**Undo & Forward.** Unlimited undo vs AI; human-to-human games require consent. Use **↶ Undo │ ↷ Forward**.",
     "helpEval": "**Evaluation (◎ Eval).** Computes exact 13-tile shanten (standard, chiitoi, kokushi), ukeire, deal-in risk (genbutsu/suji/kabe), riichi advice, and betaori folds using public info only.",
@@ -2640,7 +2644,7 @@ const messages = {
     "yourTurn": "輪到你",
     "seatTurn": "輪到 {name}",
     "waitingClaim": "請選擇動作",
-    "tapAgainToDiscard": "再點一次或按「打出」",
+    "tapAgainToDiscard": "再點同一張出牌",
     "riichiArmed": "立直準備中 — 請選一張聽牌捨張",
     "riichiCancel": "取消立直",
     "roundComplete": "本局結束",
@@ -2717,7 +2721,7 @@ const messages = {
     "shareDesc": "掃描 QR Code 或複製連結，分享目前規則或何切殘局。",
     "cryptoVerified": "SRA 加密牌牆驗牌通過（{n} 張）",
     "cryptoFailed": "SRA 驗牌異常！",
-    "helpPlay": "**出牌與防誤觸。** 點一次手牌浮起並高亮牌河同牌；再點一次或按 **打出** 出牌。立直宣言牌將橫置顯示。",
+    "helpPlay": "**出牌與防誤觸。** 點一次手牌浮起並高亮牌河同牌；再點同一張才會出牌，點別張可改選。立直宣言牌將橫置顯示。",
     "helpFuriten": "**嚴格振聽。** 捨牌振聽（自身牌河含任一張待張）、同巡振聽（跳過榮和至下次打牌前）、立直後振聽（立直漏胡永久振聽），期間僅可 **自摸**。",
     "helpUndo": "**悔棋與前進。** 對電腦隨時無條件同意；真人間採請求同意制。按鈕統一為 **↶ 悔棋 │ ↷ 前進**。",
     "helpEval": "**即時評估（◎ 評估）。** 僅用公開資訊計算精確 13 張向聽（標準／七對／國士）、進張數、現物／筋／壁風險、立直建議與棄和 Betaori。",
@@ -2954,7 +2958,7 @@ const messages = {
     "yourTurn": "あなたの番",
     "seatTurn": "{name} の番",
     "waitingClaim": "アクション選択",
-    "tapAgainToDiscard": "もう一度タップか「打牌」",
+    "tapAgainToDiscard": "同じ牌をもう一度タップ",
     "riichiArmed": "リーチ宣言 — 聴牌打牌を選択",
     "riichiCancel": "リーチ取消",
     "roundComplete": "局終了",
@@ -3031,7 +3035,7 @@ const messages = {
     "shareDesc": "QRコードまたはリンクでルールや何切る問題を共有できます。",
     "cryptoVerified": "SRA 検証済み（{n}枚）",
     "cryptoFailed": "SRA 検証エラー！",
-    "helpPlay": "**打牌と誤操作防止。** 1回タップで浮き上がり河の同牌を強調、もう1回タップか **打牌** で捨てます。",
+    "helpPlay": "**打牌と誤操作防止。** 1回タップで浮き上がり河の同牌を強調、同じ牌をもう一度タップすると捨てます。",
     "helpFuriten": "**厳格フリテン。** 捨牌フリテン・同巡フリテン・リーチ後フリテン中は **ツモ和了のみ** 可能です。",
     "helpUndo": "**戻すと進む。** AI戦は自由に戻せます。人間同士は合意制です。",
     "helpEval": "**評価（◎ 評価）。** 公開情報のみから向聴数・受け入れ・危険度・リーチ判断・ベタオリを表示します。",
@@ -8098,6 +8102,42 @@ for (const [code, labels] of Object.entries({
     renderRoundResult();
     renderToolbarState();
     renderPuzzleBanner();
+    if (!riverFrame) riverFrame = requestAnimationFrame(() => {
+      riverFrame = 0;
+      fitRivers();
+    });
+  }
+
+  // One scale for all four rivers. Top and bottom span the full width,
+  // while the two side stacks share their row with the compass.
+  let riverFrame = 0;
+  function fitRivers() {
+    const arena = document.querySelector('.center-arena');
+    if (!arena.clientHeight) return;
+    const hubHeight = arena.querySelector('.compass-hub').getBoundingClientRect().height;
+    const full = $('river0').getBoundingClientRect().width;
+    const side = Math.min($('river1').getBoundingClientRect().width, $('river3').getBoundingClientRect().width);
+    const box = getComputedStyle(arena);
+    const height = arena.clientHeight - 2 * (parseFloat(box.paddingTop) + parseFloat(box.rowGap)) - 1;
+    const gap = parseFloat(getComputedStyle($('river0')).columnGap);
+    const counts = [0, 1, 2, 3].map(i => $('river' + i).childElementCount);
+    const cap = innerWidth < 960 ? 26 : Math.min(42, Math.max(33, innerWidth * .0285));
+    let width = Math.floor(Math.min(cap, side));
+    function stack(n, space) {
+      const columns = Math.min(6, Math.max(1, Math.floor((space + gap) / (width + gap))));
+      const rows = Math.ceil(n / columns);
+      return rows * (width * 4 / 3 + gap) - (rows ? gap : 0);
+    }
+    for (; width > 1; width--) {
+      const middle = Math.max(hubHeight, stack(Math.max(counts[1], counts[3]), side));
+      if (stack(counts[0], full) + middle + stack(counts[2], full) <= height) break;
+    }
+    // Each Japanese discard row holds at most six tiles, including a sideways declaration.
+    for (const [key,space] of [['full',full],['side',side]]) {
+      const columns = Math.min(6, Math.max(1, Math.floor((space + gap) / (width + gap))));
+      arena.style.setProperty('--river-' + key, String(columns));
+    }
+    arena.style.setProperty('--river-size', width + 'px');
   }
 
   function renderMetaBar() {
@@ -8308,6 +8348,9 @@ for (const [code, labels] of Object.entries({
       const roleEl = $('seat' + rel + 'Role'); if (roleEl) roleEl.textContent = isHumanSeat(seat) ? t('human') : t('ai') + ' Lv.' + (playMode === 'solo' ? prefs.aiLevel : seatLevels[seat]);
       const dEl = $('seat' + rel + 'Dealer'); if (dEl) { dEl.hidden = seat !== state.dealerSeat; dEl.textContent = t('dealerMark'); }
       const rEl = $('seat' + rel + 'Riichi'); if (rEl) rEl.hidden = !pl.riichi;
+      const marker = $('seat' + rel + 'Break');
+      marker.hidden = state.phase === 'opening' || state.opening?.side !== seat;
+      marker.textContent = marker.hidden ? '' : t('guideBreak');
       const scEl = $('seat' + rel + 'Score'); if (scEl) scEl.textContent = String(state.scores[seat]);
 
       const chipOwner = $('seat' + rel);
@@ -8450,7 +8493,6 @@ for (const [code, labels] of Object.entries({
     }
 
     // Action buttons
-    const dBtn = $('discardBtn'); if (dBtn) dBtn.disabled = !myTurn || selectedTileUid == null;
     const tBtn = $('tsumoBtn'); if (tBtn) tBtn.hidden = !selfActions.some(a => a.type === 'tsumo');
     const rBtn = $('riichiBtn');
     if (rBtn) {
@@ -9846,13 +9888,8 @@ for (const [code, labels] of Object.entries({
     const lang = getActiveLang();
     const title = zh || lang === 'ja' ? windLabel(round) + '一二三四'[state.roundIndex % 4] + '局' : roundTitle();
     const honba = state.honba + (lang === 'zh-CN' ? ' 本场' : zh || lang === 'ja' ? ' 本場' : 'H');
-    $('guideHonba').textContent = honba;
     const wall = rel === null ? t('guideBreak') + (zh ? '未知' : ' —') : (zh ? pos : '') + t('guideBreak');
-    $('guideRound').textContent = title;
-    $('guideArrow').textContent = rel === null ? '' : '↓→↑←'[rel];
-    $('guideSide').textContent = wall;
-
-    const bonuses = $('guideBonuses');
+    guide.textContent = title;
     const unit = zh ? '翻' : getActiveLang() === 'ja' ? '翻' : '';
     const points = 1;
     const winds = [[round, t('guideRound'), points]];
@@ -9861,28 +9898,10 @@ for (const [code, labels] of Object.entries({
     } else if (seat !== null) {
       winds.push([seat, t('guideSeat'), points]);
     }
-    const key = JSON.stringify([getActiveLang(), winds]);
-    if (bonuses.dataset.key !== key) {
-      bonuses.dataset.key = key;
-      bonuses.replaceChildren();
-      for (const [wind, label, n] of winds) {
-        const group = document.createElement('span');
-        group.className = 'wind-bonus';
-        const tile = document.createElement('b');
-        tile.textContent = windLabel(wind);
-        const caption = document.createElement('span');
-        caption.textContent = label;
-        const value = document.createElement('strong');
-        value.dir = 'ltr';
-        value.textContent = '+' + n + unit;
-        group.append(tile, caption, value);
-        bonuses.append(group);
-      }
-    }
     const breakInfo = zh || rel === null ? wall : wall + ' ' + pos;
     const detail = winds.map(([w, label, n]) => label + ' ' + windLabel(w) + ' +' + n + unit).join(' · ');
-    guide.title = title + ' · ' + honba + ' · ' + breakInfo + '\n' + t('windSet') + ' · ' + detail;
-    guide.setAttribute('aria-label', guide.title);
+    guide.dataset.details = title + ' · ' + honba + ' · ' + breakInfo + '\n' + t('windSet') + ' · ' + detail;
+    guide.setAttribute('aria-label', guide.dataset.details);
   }
 
   function renderOpening() {
@@ -9931,6 +9950,9 @@ for (const [code, labels] of Object.entries({
 
   function bindTablePoints() {
     bindOpening();
+    const riverObserver = new ResizeObserver(fitRivers);
+    riverObserver.observe(document.querySelector('.center-arena'));
+    riverObserver.observe(document.querySelector('.compass-hub'));
     $('ruleTag').addEventListener('click', () => { if (state) showPointDetails(state.rules); });
     const changed = () => {
       updatePointPreview();
@@ -9966,7 +9988,7 @@ for (const [code, labels] of Object.entries({
 
   function showPointDetails(rules) {
     const guide = $('windGuide');
-    const summary = guide.hidden ? '' : guide.title + '\n\n';
+    const summary = guide.hidden ? '' : guide.dataset.details + '\n\n';
     $('pointTerms').textContent = summary + (openingText() ? openingText() + '\n\n' : '') + pointFields.map(key => {
       const label = $('points-' + key).labels[0].querySelector('span').textContent;
       return label + ' ' + rules[key];
@@ -10057,10 +10079,6 @@ for (const [code, labels] of Object.entries({
     $('mEvalBtn')?.addEventListener('click', toggleEval);
     $('evalStatusTag')?.addEventListener('click', toggleEval);
 
-    $('discardBtn')?.addEventListener('click', () => {
-      if (selectedTileUid == null) { showToast(t('selectFirst')); return; }
-      executeHumanDiscard(selectedTileUid);
-    });
     $('tsumoBtn')?.addEventListener('click', () => executeSelfAction('tsumo'));
     $('riichiBtn')?.addEventListener('click', () => {
       riichiArmed = !riichiArmed;
@@ -10144,6 +10162,9 @@ for (const [code, labels] of Object.entries({
       if (!imp.ok) { $('ioStatus').textContent = t('ioError'); return; }
       cancelPendingTimers();
       state = imp.state; resultDismissed = false; viewingSeat = 0; selectedTileUid = null; hintedTileUid = null; riichiArmed = false;
+      // Never carry the previous discard overlay into an imported position.
+      lastVisualRoundKey = '';
+      syncVisualCuesFromState();
       $('ioStatus').textContent = t('ioLoaded');
       $('ioDialog').close();
       renderAll();

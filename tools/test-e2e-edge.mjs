@@ -142,14 +142,14 @@ async function loadDealerRecord(client) {
       const terms = el('pointTerms').textContent;
       el('pointAccept').click();
       return { width:innerWidth, visible:!!guide.offsetWidth, overflow:guide.scrollWidth-guide.clientWidth,
-        round:el('guideRound').textContent, side:guide.querySelector('.guide-break').textContent,
-        dice:el('openingInfo').textContent, terms,
-        bonus:Array.from(guide.querySelectorAll('.wind-bonus'), b=>b.textContent) };
+        round:guide.textContent, markers:[...document.querySelectorAll('.seat-break:not([hidden])')].map(b=>[b.id,b.innerText]),
+        dice:el('openingInfo').textContent, terms, discard:!!el('discardBtn') };
     })()`);
     assert.ok(g.visible && g.overflow <= 0, JSON.stringify(g));
-    assert.equal(g.side,'→右家開門');
+    assert.deepEqual(g.markers,[['seat1Break','開門']]);
+    assert.equal(g.discard,false);
     assert.equal(g.round, i ? '東三局' : '南三局');
-    assert.deepEqual(g.bonus, i ? ['東場風＋自風+2翻'] : ['南場風+1翻', '東自風+1翻']);
+    assert.ok(g.terms.includes(i ? '場風＋自風 東 +2翻' : '場風 南 +1翻 · 自風 東 +1翻'),g.terms);
     assert.match(g.terms,/2 本場/);
     if (process.env.MJ_SHOTS) {
       const { writeFile } = await import('node:fs/promises');
@@ -183,7 +183,7 @@ async function loadDealerRecord(client) {
     return window.RmjApp.getState().dealerSeat;
   })()`);
   assert.equal(dealer, 0, 'Imported dealer must not be redrawn');
-  assert.equal(await client.eval("document.getElementById('guideArrow').textContent"), '');
+  assert.equal(await client.eval("document.querySelectorAll('.seat-break:not([hidden])').length"), 0);
 }
 
 async function openTab(targetUrl) {
@@ -209,6 +209,22 @@ try {
     });
   }
 
+  if (process.argv.includes('--rivers')) {
+    const { checkTable } = await import('./test-rivers.mjs');
+    await checkTable({ url, openTab, watchErrors });
+    assert.deepEqual(errors, []);
+    console.log('PASS live and offline dense rivers, seat marker, claim targets and two-tap discard');
+  } else {
+    await runStandard(watchErrors, errors);
+  }
+} finally {
+  try { proc.kill(); } catch { /* ignore */ }
+  server.closeAllConnections?.();
+  server.close();
+  try { rmSync(userData, { recursive: true, force: true }); } catch { /* ignore */ }
+}
+
+async function runStandard(watchErrors, errors) {
   // 1. Desktop 1280x800 single-page dual-pane + interactions + QR + #ioDialog
   const desk = await openTab(url);
   watchErrors(desk.client, 'desktop');
@@ -265,7 +281,7 @@ try {
   await desk.client.eval(`document.querySelectorAll('#playerHand .tile-btn')[0].click();`);
   await wait(80);
   assert.equal(await desk.client.eval(`document.querySelectorAll('#playerHand .tile-btn.selected').length`), 1);
-  await desk.client.eval(`document.getElementById('discardBtn').click();`);
+  await desk.client.eval(`document.querySelector('#playerHand .tile-btn.selected').click();`);
   await wait(200);
   assert.ok(await desk.client.eval(`document.querySelectorAll('#river0 .river-tile').length`) >= 1, 'Discard must appear in river0');
 
@@ -496,17 +512,16 @@ try {
   for (const [i, c] of tables.entries()) {
     const g = await c.eval(`(() => {
       const el = document.getElementById('windGuide');
-      return { side: document.getElementById('guideArrow').textContent, visible: !!el.offsetWidth,
-        bonuses: Array.from(el.querySelectorAll('.wind-bonus b'), b=>b.textContent) };
+      return { markers: [...document.querySelectorAll('.seat-break:not([hidden])')].map(m=>m.id),
+        visible: !!el.offsetWidth, details: el.dataset.details };
     })()`);
     assert.ok(g.visible);
+    const seat = i === 0 || i === 4 ? 0 : all[i].p2pSeat;
+    assert.deepEqual(g.markers, ['seat' + ((all[0].opening.side - seat + 4) % 4) + 'Break']);
     if (i < 4) {
-      const seat = i === 0 ? 0 : all[i].p2pSeat;
-      assert.equal(g.side, '↓→↑←'[(all[0].opening.side - seat + 4) % 4]);
       const rank = (seat - all[0].dealerSeat + 4) % 4;
-      assert.equal(g.bonuses.length, rank === 0 ? 1 : 2);
-      assert.ok(['ESWN'[rank], '東南西北'[rank]].includes(g.bonuses.at(-1)), JSON.stringify(g));
-    } else assert.equal(g.bonuses.length, 1);
+      assert.ok(['ESWN'[rank], '東南西北'[rank]].some(w => g.details.includes(' ' + w + ' +')),g.details);
+    } else assert.doesNotMatch(g.details,/Seat|門風|自風/);
   }
   for (const st of all) {
     assert.notEqual(st.phase,'opening');
@@ -541,9 +556,4 @@ try {
   assert.equal(errors.length, 0, 'Runtime errors detected:\n' + errors.join('\n'));
   console.log('PASS Gate 6 (Headless Chrome E2E): 1280x800 OK, 390x844 2-row/4-tabs 0px OK, QR SVG OK, #ioDialog OK, corrupt-storage OK, de/ar RTL OK, BroadcastChannel P2P 5-tab SRA-136 privacy OK, offline file:// OK, 0 errors');
   desk.client.close(); mob.client.close(); off.client.close(); t1.client.close(); t2.client.close(); t3.client.close(); t4.client.close();
-} finally {
-  try { proc.kill(); } catch { /* ignore */ }
-  server.closeAllConnections?.();
-  server.close();
-  try { rmSync(userData, { recursive: true, force: true }); } catch { /* ignore */ }
 }
