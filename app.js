@@ -1081,7 +1081,13 @@
       } else if (ev.type === 'doraFlip') {
         li.textContent = t('doraLabel') + ' #' + ev.count;
       } else if (ev.type === 'win') {
-        li.textContent = (ev.isTsumo ? t('tsumo') : t('ron')) + ' · ' + ev.winners.map(w => seatDisplayName(w.seat) + ' +' + w.gain).join(', ');
+        const res = state.result;
+        const uid = res?.winTileUid;
+        const from = res?.discarderSeat;
+        const tile = Number.isInteger(uid) ? shortTileLabel(T.tileType(uid), T.isAkaDora(uid, state.rules.akaDora)) + ' · ' : '';
+        const source = !ev.isTsumo && Number.isInteger(from) ? seatDisplayName(from) + ' → ' : '';
+        li.textContent = source + tile + (ev.isTsumo ? t('tsumo') : t('ron')) + ' · ' +
+          ev.winners.map(w => seatDisplayName(w.seat) + ' +' + w.gain).join(', ');
       } else if (ev.type === 'draw') {
         li.textContent = t('drawGame');
       } else if (ev.type === 'abort') {
@@ -1148,6 +1154,60 @@
     return t('shantenN', { n: sh });
   }
 
+  // Use the recorded physical tile, including UID 0. A sorted hand cannot tell us what was drawn.
+  function renderWinningPlays(res) {
+    const box = $('winningPlays');
+    box.replaceChildren();
+    const bySeat = new Map();
+    const plays = new Map();
+    for (const w of res.type === 'win' ? res.winners : []) {
+      const uid = res.winTileUid;
+      if (!Number.isInteger(uid) || uid < 0 || uid >= 136) continue;
+      const self = res.isTsumo;
+      const from = self ? null : res.discarderSeat;
+      if (!self && !state.players[from]) continue;
+      bySeat.set(w.seat, uid);
+      // One physical discard may be claimed by several players.
+      if (!plays.has(uid)) plays.set(uid, { from, winners: [] });
+      plays.get(uid).winners.push(w);
+    }
+    box.hidden = plays.size === 0;
+    for (const [uid, { from, winners }] of plays) {
+      const self = from === null;
+      const robbed = !self && (state.lastDiscard?.uid === uid && (state.lastDiscard.isChankan || state.lastDiscard.isAnkanRob) ||
+        winners.some(w => w.score.yaku.some(y => y.key === 'chankan')));
+      const row = document.createElement('div');
+      row.className = 'winning-play' + (self ? ' self-draw' : '');
+      row.dataset.uid = uid;
+      const add = (parent, tag, cls, text) => {
+        const el = document.createElement(tag);
+        el.className = cls;
+        if (text != null) el.textContent = text;
+        parent.append(el);
+        return el;
+      };
+      const arrow = () => add(row, 'span', 'win-arrow', document.documentElement.dir === 'rtl' ? '←' : '→').setAttribute('aria-hidden', 'true');
+      let action = self ? t('tsumo') : t('ron');
+      if (robbed) action = t('y_chankan');
+      if (!self) {
+        const source = add(row, 'div', 'win-source');
+        add(source, 'span', 'win-role', robbed ? t('kong') : t('winDiscarder'));
+        add(source, 'strong', 'win-seat', seatDisplayName(from));
+        arrow();
+      }
+      const tile = add(row, 'div', 'win-face');
+      add(tile, 'span', 'win-picture').innerHTML = tileSvg(uid);
+      add(tile, 'b', 'win-name', shortTileLabel(T.tileType(uid), T.isAkaDora(uid, state.rules.akaDora)));
+      if (!self) arrow();
+      const target = add(row, 'div', 'win-target');
+      add(target, 'span', 'win-role', action);
+      for (const w of winners) add(target, 'strong', 'win-seat', seatDisplayName(w.seat));
+      box.append(row);
+    }
+    return bySeat;
+  }
+
+  let lastShownResult = null;
   function renderRoundResult() {
     const ov = $('roundResult');
     if (!ov) return;
@@ -1155,6 +1215,11 @@
     if (resultDismissed) { ov.hidden = true; return; }
     ov.hidden = false;
     const res = state.result;
+    const wins = renderWinningPlays(res);
+    if (lastShownResult !== res) {
+      ov.querySelector('.result-card').scrollTop = 0;
+      lastShownResult = res;
+    }
     const hl = $('resultHeadline');
     const sub = $('resultSub');
     const doraRow = $('resultDoraRow');
@@ -1255,8 +1320,14 @@
       hd.textContent = seatDisplayName(s) + (pl.riichi ? ' · ' + t('y_riichi') : '');
       const tiles = document.createElement('div');
       tiles.className = 'sd-tiles';
-      for (const u of T.sortTiles(pl.hand)) {
-        const sp = document.createElement('span'); sp.className = 'mj-tile-sm'; sp.innerHTML = tileSvg(u); tiles.append(sp);
+      const uid = wins.get(s);
+      const hand = T.sortTiles(pl.hand).filter(u => u !== uid);
+      if (uid != null) hand.push(uid);
+      for (const u of hand) {
+        const sp = document.createElement('span');
+        sp.className = 'mj-tile-sm' + (u === uid ? ' winning-tile' : '');
+        sp.innerHTML = tileSvg(u);
+        tiles.append(sp);
       }
       row.append(hd, tiles);
       sd.append(row);
