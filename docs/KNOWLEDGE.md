@@ -26,3 +26,10 @@
 ## 📥 第四層：近期收件區（待壓縮）
 
 - 2026-12-25：完成 v001 全套實作與 6 道品質驗收；後續可把「`finishWin` 供託棒守恆公式」與「`customHands` 共用 `used` Set 雙射建構」回饋至 `KNOWLEDGE-MAHJONG.md`。
+
+- 2026-12-30｜莊家為東，兩骰定開牆。136 張無花牌。開門前不亮寶牌，發牌時合併 122 張及 14 張王牌後旋轉整牆，再切分王牌。參考[EMA 立直規則](https://mahjong-europe.org/portal/images/docs/Riichi-rules-2025-EN.pdf#page=7)。
+- 2026-12-30｜開局使用 deferDeal 保留未切牌牆。訪客和觀戰者沒有完整牌牆，開門前離房須取消本機計時並重開單人局。回歸測試見 tools/points.test.mjs 和 tools/test-e2e-edge.mjs。
+
+- 2026-12-30｜開門箭頭用 opening.side 相對於 viewingSeat 計算，跨牆後的 firstSeat 僅供起牌提示。場風和自風役牌各一翻，雙風兩翻，另列本場數。牌譜還原時從 roundIndex 算回 roundWind，避免場風未定義。局況測例在 tools/test-e2e-edge.mjs。
+
+- 2026-12-30｜對手的暗槓快照不帶實體牌號，顯示時依座位與暗槓順序取公開宣告的 tileType，在中間兩張畫牌面。 回歸測試見 tools/test-e2e-edge.mjs。

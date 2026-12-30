@@ -89,3 +89,29 @@ gh api -X POST repos/peterkuo/riichi-mahjong/pages -f "source[branch]=main" -f "
 ## v008 回歸檢查
 
 單人新場由四家等機率抽莊。新場和續局分流，連莊、輪莊、牌譜與指定題目依原局面。驗收需涵蓋玩家及 AI 起莊，固定手牌測試另載指定牌譜。
+
+## 2026-12-29 · wave4 RIICHI-MAHJONG-P2-001
+
+已修正「評估狀態兼開關，觸控區偏小」。Chrome 本機與離線版回測及專案驗證 16 項通過，靜態檢查無新增項目。v009 僅本機預覽，未提交、未發布。
+
+## T5 靜態回測 · v009
+
+已處理 clipboard-missing-execcommand、css-grid-unbounded-single-col、i18n-undefined-key、moreapps-id-nonstandard。Chrome 網頁與離線版、專案測試 16 項及 strict 通過。沿用本機候選，未提交、未發布。
+
+## 2026-12-30 · v009 擲骰開局
+
+- 沿用本機候選版，未提交、未發布，Actions 維持暫停。莊家為東，兩骰定開牆。136 張無花牌。開門前不亮寶牌，發牌時合併 122 張及 14 張王牌後旋轉整牆，再切分王牌。
+- 真人手動擲，AI 自動。連線房主核對該手與指定座位。擲骰前不發手牌，略過動畫只影響自己的畫面。單機可直接略過。牌譜保留骰點與開門位置，舊牌譜不重擲。
+- 已重建 offline.html。tools/verify.mjs 和 tools/points.test.mjs 通過，stability-lint 零錯誤與警告。Chrome 1280×800、390×844、離線單檔、同機四人加觀戰、觀戰者開局前離房後恢復單機牌牆均通過。檢查待擲時的寶牌指示數、完整牌牆還原與開門後亮牌。未測實體手機與跨裝置 WebRTC。
+- 參考[EMA 立直規則](https://mahjong-europe.org/portal/images/docs/Riichi-rules-2025-EN.pdf#page=7)。
+- 六道驗收通過，AI 強度測試每組輪換 128 手，牌題 8/8。另跑 tools/state-test.mjs，1,000 局零錯誤。
+
+## 2026-12-30 · v009 牌桌局況
+
+- 場風和自風役牌各一翻，雙風兩翻，另列本場數。牌譜還原時從 roundIndex 算回 roundWind，避免場風未定義。牌桌常駐開門方位與加番提示，點整列可查明細。舊譜無骰點則開門未知。矮橫向視窗手牌改為單列。
+- 本機候選，未提交或發布，Actions 維持暫停。已重建離線檔。六道驗收、stability-lint、桌機與手機尺寸、離線版、同瀏覽器四人加觀戰通過。未測實體手機或跨裝置 WebRTC。
+
+## 2026-12-30 · v009 暗槓牌面
+
+- 日麻維持公開牌種。修正連線對手與觀戰席收到空的暗槓實體牌號時，桌面和動作提示漏畫整組牌的問題。
+- 本次授權提交 v009 至 main 並發布至 https://peterkuo.github.io/riichi-mahjong/ ，封存 v008，Actions 維持暫停。桌機、手機尺寸、離線版與同瀏覽器四人加觀戰通過。未測實體手機或跨裝置 WebRTC。

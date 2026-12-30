@@ -98,7 +98,18 @@ async function getJSON(u) {
 
 // Check the actual random start before loading a player-dealer record for discard and layout tests.
 async function checkOpening(client) {
+  if (process.env.MJ_SHOTS) {
+    const { writeFile } = await import('node:fs/promises');
+    const shot = await client.send('Page.captureScreenshot', {format:'png'});
+    const width = await client.eval('innerWidth');
+    await writeFile(join(process.env.MJ_SHOTS,'riichi-'+width+'.png'), Buffer.from(shot.data,'base64'));
+  }
   for (let i = 0; i < 80; i++) {
+    await client.eval(`(() => {
+      const btn = document.getElementById('throwButton');
+      if (btn?.getClientRects().length) btn.click();
+      if (!document.getElementById('fatalOverlay').hidden) throw Error(document.getElementById('fatalMsg')?.textContent || 'Startup error');
+    })()`);
     if (await client.eval(`Boolean(window.RmjApp?.getState().phase && document.querySelector('#playerHand .tile-btn'))`)) break;
     await wait(100);
   }
@@ -114,6 +125,56 @@ async function checkOpening(client) {
 
 async function loadDealerRecord(client) {
   await checkOpening(client);
+  // Deliberately use a nonzero first dealer and a wall break away from East.
+  const prevLang = await client.eval("document.getElementById('language').value");
+  const setLang = lang => client.eval(`(() => { const sel=document.getElementById('language'); sel.value='${lang}'; sel.dispatchEvent(new Event('change')); })()`);
+  await setLang('zh-TW');
+  for (let i = 0; i < 2; i++) {
+    const options = { roundIndex: i ? 2 : 6, honba: 2 };
+    const g = await client.eval(`(() => {
+      const core = window.RmjCore;
+      const hand = core.createNewHand({seed:251, dealerSeat:0, initialDealerSeat:2, dice:[2,4], ...${JSON.stringify(options)}});
+      const el = id => document.getElementById(id);
+      el('ioTextarea').value = core.exportRecordText(hand);
+      el('ioImportBtn').click();
+      const guide = el('windGuide');
+      guide.click();
+      const terms = el('pointTerms').textContent;
+      el('pointAccept').click();
+      return { width:innerWidth, visible:!!guide.offsetWidth, overflow:guide.scrollWidth-guide.clientWidth,
+        round:el('guideRound').textContent, side:guide.querySelector('.guide-break').textContent,
+        dice:el('openingInfo').textContent, terms,
+        bonus:Array.from(guide.querySelectorAll('.wind-bonus'), b=>b.textContent) };
+    })()`);
+    assert.ok(g.visible && g.overflow <= 0, JSON.stringify(g));
+    assert.equal(g.side,'→右家開門');
+    assert.equal(g.round, i ? '東三局' : '南三局');
+    assert.deepEqual(g.bonus, i ? ['東場風＋自風+2翻'] : ['南場風+1翻', '東自風+1翻']);
+    assert.match(g.terms,/2 本場/);
+    if (process.env.MJ_SHOTS) {
+      const { writeFile } = await import('node:fs/promises');
+      const { data } = await client.send('Page.captureScreenshot', { format: 'png' });
+      await writeFile(join(process.env.MJ_SHOTS, 'riichi-guide-' + g.width + '-' + i + '.png'), Buffer.from(data,'base64'));
+    }
+  }
+  await setLang(prevLang);
+  // The declared tile remains public even when a remote seat receives no physical IDs.
+  const declared = await client.eval(`(() => {
+    const core = window.RmjCore;
+    const el = id => document.getElementById(id);
+    const hand = core.createNewHand({seed:251, dealerSeat:0, initialDealerSeat:0});
+    hand.players[1].melds.push({kind:'ankan',tile:8,uids:[32,33,34,35],fromSeat:1});
+    hand.log.push({type:'ankan',seat:1,tileType:8});
+    const check = st => {
+      el('ioTextarea').value = core.exportRecordText(st);
+      el('ioImportBtn').click();
+      return [...el('seat1Melds').querySelectorAll('svg')].map(node => node.getAttribute('aria-label'));
+    };
+    const remote = core.sanitizeStateForPlayer(hand,0);
+    return [check(hand),check(remote),remote.players[1].melds[0].uids.length];
+  })()`);
+  const exposedKong = [null,'九萬','九萬',null];
+  assert.deepEqual(declared,[exposedKong,exposedKong,0]);
   const dealer = await client.eval(`(() => {
     const core = window.RmjCore;
     const hand = core.createNewHand({ seed: 251, dealerSeat: 0, initialDealerSeat: 0 });
@@ -122,6 +183,7 @@ async function loadDealerRecord(client) {
     return window.RmjApp.getState().dealerSeat;
   })()`);
   assert.equal(dealer, 0, 'Imported dealer must not be redrawn');
+  assert.equal(await client.eval("document.getElementById('guideArrow').textContent"), '');
 }
 
 async function openTab(targetUrl) {
@@ -357,7 +419,7 @@ try {
   await wait(400);
   await loadDealerRecord(off.client);
   assert.equal(await off.client.eval(`document.querySelectorAll('#playerHand .tile-btn').length`), 14, 'offline.html must deal 14 tiles via file://');
-  assert.ok(await off.client.eval(`document.getElementById('moreAppsLink')?.href.includes('webApps')`), 'R042 link retained in offline.html');
+  assert.ok(await off.client.eval(`document.getElementById('moreApps')?.href.includes('webApps')`), 'R042 link retained in offline.html');
 
   // 4. Multi-tab BroadcastChannel P2P sync, dynamic seats & zero-leak privacy test
   const t1 = await openTab(url);
@@ -386,12 +448,81 @@ try {
   await wait(450);
   await t4.client.eval(`document.getElementById('modeBtn').click(); document.querySelector('#modeSegRow [data-mode="p2p"]').click(); document.getElementById('p2pTransportSelect').value = 'local'; document.getElementById('joinRoomInput').value = '${codeMatch[1]}'; document.getElementById('spectateBtn').click();`);
   await wait(500);
+  const extra = await openTab(url + '?lang=en');
+  watchErrors(extra.client, 'fourth-seat');
+  await wait(500);
+  await extra.client.eval(`document.getElementById('modeBtn').click(); document.querySelector('#modeSegRow [data-mode="p2p"]').click(); document.getElementById('p2pTransportSelect').value = 'local'; document.getElementById('joinRoomInput').value = '${codeMatch[1]}'; document.getElementById('joinRoomBtn').click();`);
+  await wait(550);
+  const tables = [t1,t2,t3,extra,t4].map(tab=>tab.client);
+  const observe = () => Promise.all(tables.map(c => c.eval('window.RmjApp.getState()')));
+  const lobby = await observe();
+  assert.ok(lobby.every(s=>s.phase==='opening' && !s.ownValidTileCount && !s.opening), JSON.stringify(lobby));
+  // A spectator leaving before the first throw must not deal from a masked wall.
+  const leaver = await openTab(url + '?lang=en');
+  watchErrors(leaver.client, 'leave-before-roll');
+  await wait(500);
+  await leaver.client.eval(`document.getElementById('modeBtn').click(); document.querySelector('#modeSegRow [data-mode="p2p"]').click(); document.getElementById('p2pTransportSelect').value = 'local'; document.getElementById('joinRoomInput').value = '${codeMatch[1]}'; document.getElementById('spectateBtn').click();`);
+  const readLeaver = () => leaver.client.eval('window.RmjApp.getState()');
+  for (let i = 0; i < 30 && (await readLeaver()).wallArrayLen; i++) await wait(100);
+  assert.equal((await readLeaver()).wallArrayLen, 0);
+  await leaver.client.eval("document.getElementById('disconnectBtn').click()");
+  await wait(100);
+  assert.equal((await readLeaver()).wallArrayLen, 122);
+  leaver.client.close();
+  await tables[0].eval("document.getElementById('roomBegin').click()");
+  for (let turn=0; turn<1; turn++) {
+    await wait(350);
+    const before = await observe();
+    const actor = before.findIndex(s=>s.p2pRole !== 'spectator' && s.p2pSeat === before[0].roller);
+    assert.ok(actor >= 0);
+    for (const [i,c] of tables.entries()) {
+      const canRoll = await c.eval(`(() => {
+        const el=document.getElementById('throwButton'), r=el.getBoundingClientRect();
+        return !el.hidden && document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el;
+      })()`);
+      assert.equal(canRoll, i===actor, 'Only the designated player can throw, seat '+i+' turn '+turn);
+    }
+    await tables[actor].eval("document.getElementById('throwButton').click()");
+    await wait(420);
+    const roll = await observe();
+    for (const st of roll) {
+      assert.deepEqual(st.opening,roll[0].opening);
+      assert.equal(st.ownValidTileCount,0);
+    }
+
+  }
+  for (let i=0; i<60 && (await observe()).some(s=>s.phase==='opening'); ++i) await wait(100);
+  const all = await observe();
+  for (const [i, c] of tables.entries()) {
+    const g = await c.eval(`(() => {
+      const el = document.getElementById('windGuide');
+      return { side: document.getElementById('guideArrow').textContent, visible: !!el.offsetWidth,
+        bonuses: Array.from(el.querySelectorAll('.wind-bonus b'), b=>b.textContent) };
+    })()`);
+    assert.ok(g.visible);
+    if (i < 4) {
+      const seat = i === 0 ? 0 : all[i].p2pSeat;
+      assert.equal(g.side, '↓→↑←'[(all[0].opening.side - seat + 4) % 4]);
+      const rank = (seat - all[0].dealerSeat + 4) % 4;
+      assert.equal(g.bonuses.length, rank === 0 ? 1 : 2);
+      assert.ok(['ESWN'[rank], '東南西北'[rank]].includes(g.bonuses.at(-1)), JSON.stringify(g));
+    } else assert.equal(g.bonuses.length, 1);
+  }
+  for (const st of all) {
+    assert.notEqual(st.phase,'opening');
+    assert.deepEqual(st.opening,all[0].opening);
+    assert.equal(st.opening.dice.length,2);
+  }
+  assert.equal(all[3].ownValidTileCount,13+Number(all[3].dealerSeat===all[3].p2pSeat));
+  assert.equal(all[3].otherConcealedNonMaskedCount,0);
+  assert.equal(all[3].wallArrayLen,0);
+  extra.client.close();
   const hSt = await t1.client.eval(`window.RmjApp.getState()`);
   const g1St = await t2.client.eval(`window.RmjApp.getState()`);
   const g2St = await t3.client.eval(`window.RmjApp.getState()`);
   const spSt = await t4.client.eval(`window.RmjApp.getState()`);
-  const drawnSeats = [0, g1St.p2pSeat, g2St.p2pSeat];
-  assert.equal(new Set(drawnSeats).size, 3, 'Three distinct human seats');
+  const drawnSeats = [0, g1St.p2pSeat, g2St.p2pSeat, all[3].p2pSeat];
+  assert.equal(new Set(drawnSeats).size, 4, 'Four distinct human seats');
   assert.ok(drawnSeats.every(n => Number.isInteger(n) && n >= 0 && n < 4));
   assert.deepEqual(hSt.seatTypes, [0, 1, 2, 3].map(n => drawnSeats.includes(n) ? 'human' : 'ai'));
   assert.ok(g1St.ownValidTileCount >= 13, 'Guest 1 must see own hand');
@@ -408,7 +539,7 @@ try {
   assert.equal(spSt.wallArrayLen, 0, 'Spectator must NEVER receive wall tiles');
 
   assert.equal(errors.length, 0, 'Runtime errors detected:\n' + errors.join('\n'));
-  console.log('PASS Gate 6 (Headless Chrome E2E): 1280x800 OK, 390x844 2-row/4-tabs 0px OK, QR SVG OK, #ioDialog OK, corrupt-storage OK, de/ar RTL OK, BroadcastChannel P2P 4-tab SRA-136 privacy OK, offline file:// OK, 0 errors');
+  console.log('PASS Gate 6 (Headless Chrome E2E): 1280x800 OK, 390x844 2-row/4-tabs 0px OK, QR SVG OK, #ioDialog OK, corrupt-storage OK, de/ar RTL OK, BroadcastChannel P2P 5-tab SRA-136 privacy OK, offline file:// OK, 0 errors');
   desk.client.close(); mob.client.close(); off.client.close(); t1.client.close(); t2.client.close(); t3.client.close(); t4.client.close();
 } finally {
   try { proc.kill(); } catch { /* ignore */ }

@@ -1045,6 +1045,14 @@
       puzzleId: o.puzzleId || null
     };
 
+    // Wait for the actual throw before exposing or dealing any tiles.
+    if (o.deferDeal) {
+      state.phase = state.turnPhase = 'opening';
+      state.throwId = Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+      state.deadWall.revealedDora = 0;
+      return state;
+    }
+
     // Deal 13 tiles per player (52 total)
     // Older fixtures use the original one-at-a-time order. Live tables take two stacks at a time.
     for (let taken = 0; taken < 13;) {
@@ -1704,6 +1712,9 @@
         return { ok: false, error: 'bad_payload' };
       }
       data.rules = normalizeRules(data.rules);
+      // v1 records store the round index. Rebuild the prevailing wind for UI, AI and scoring.
+      if (!Number.isInteger(data.roundIndex) || data.roundIndex < 0) return { ok: false, error: 'bad_payload' };
+      data.roundWind = Math.floor(data.roundIndex / 4);
       data._pendingRiichiDouble = Boolean(data._pendingRiichiDouble);
       data.seq = Number.isInteger(data.seq) ? data.seq : 0;
       data.controllerEpoch = Number.isInteger(data.controllerEpoch) ? data.controllerEpoch : 0;
@@ -1771,7 +1782,7 @@
       if (Array.isArray(copy.deadWall.rinshan)) copy.deadWall.rinshan = copy.deadWall.rinshan.map(() => -1);
       if (Array.isArray(copy.deadWall.supplement)) copy.deadWall.supplement = copy.deadWall.supplement.map(() => -1);
       if (copy.phase !== 'ended') {
-        const rev = copy.deadWall.revealedDora || 1;
+        const rev = copy.deadWall.revealedDora ?? 1;
         if (Array.isArray(copy.deadWall.doraInd)) copy.deadWall.doraInd = copy.deadWall.doraInd.map((u, i) => (i < rev ? u : -1));
       }
     }

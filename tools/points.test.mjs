@@ -47,3 +47,19 @@ assert.equal(table.players[3].hand.length, 13);
 const savedTable = C.importRecordText(C.exportRecordText(table));
 assert.deepEqual((savedTable.state ?? savedTable).opening, opening);
 assert.deepEqual((savedTable.state ?? savedTable).wall, table.wall);
+
+const pending = C.createNewHand({ wall, deferDeal: true, dealerSeat: 2, initialDealerSeat: 2 });
+assert.equal(pending.phase, 'opening');
+assert.ok(pending.throwId);
+assert.ok(pending.players.every(player => player.hand.length === 0));
+assert.equal(pending.deadWall.revealedDora, 0);
+assert.deepEqual([...pending.wall, ...pending.deadWall.rinshan, ...pending.deadWall.doraInd, ...pending.deadWall.uraInd], wall);
+assert.equal(table.deadWall.revealedDora, 1);
+
+for (const roundIndex of [0, 3, 4, 6, 8]) {
+  const hand = C.createNewHand({ seed: 17, roundIndex, initialDealerSeat: 2, honba: 2 });
+  const replay = C.importRecordText(C.exportRecordText(hand)).state;
+  assert.equal(replay.roundWind, Math.floor(roundIndex / 4));
+  assert.equal(replay.dealerSeat, hand.dealerSeat);
+  assert.equal(replay.honba, 2);
+}
